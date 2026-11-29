@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Koeda</string>
+    <string name="title_activity_main">Koeda</string>
+    <string name="package_name">com.koeda.driver</string>
+    <string name="custom_url_scheme">com.koeda.driver</string>
+</resources>

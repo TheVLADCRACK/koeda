@@ -1,0 +1,5 @@
+maquettes/
+Exemples interfaces/
+docs/
+*.md
+**/migrations/

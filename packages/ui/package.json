@@ -1,0 +1,14 @@
+{
+  "name": "@koeda/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./illustrations": "./src/illustrations.ts",
+    "./assets/*": "./assets/*"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p ."
+  }
+}

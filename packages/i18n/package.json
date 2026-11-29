@@ -1,0 +1,6 @@
+{
+  "name": "@koeda/i18n",
+  "private": true,
+  "type": "module",
+  "exports": { "./messages/*": "./messages/*" }
+}

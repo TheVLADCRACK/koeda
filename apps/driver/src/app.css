@@ -1,0 +1,56 @@
+@import '@koeda/ui/tokens.css';
+@import './maquette.css';
+
+/* App livreur plein écran (les maquettes montrent un cadre de téléphone ; ici c'est le vrai écran). */
+:root { --font: 'Geist', system-ui, sans-serif; }
+html, body, #root { height: 100%; margin: 0; }
+/* Base de la maquette : boîtes en border-box, texte 14/20, anticrénelage, anneau de focus. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { font: 400 14px/20px var(--font); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 3px solid var(--accent-ring, rgba(43, 68, 217, 0.28)); outline-offset: 2px; }
+body { background: #0b0d12; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+.dapp { height: 100dvh; padding-top: env(safe-area-inset-top); box-sizing: border-box; overflow: hidden; }
+.dapp.big { font-size: 17px; line-height: 25px; }
+:where(.dapp) a { cursor: pointer; text-decoration: none; color: inherit; }
+:where(.dapp) button { font: inherit; }
+:where(.dapp) :is(input, textarea) { font: inherit; color: var(--tx); }
+.kscroll { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+.knav { margin-bottom: env(safe-area-inset-bottom); }
+.dbody .dfield { width: 100%; max-width: 320px; margin-left: auto; margin-right: auto; }
+.dfield { display: grid; gap: 6px; text-align: left; margin: 14px 0 0; font-size: 13px; color: var(--tx2); }
+.dfield input { height: 48px; border-radius: 12px; border: 1px solid var(--bd); background: var(--s); padding: 0 14px; text-align: center; font-size: 17px; outline-color: var(--ac); }
+.dcode { position: relative; cursor: text; }
+.dhidden { position: absolute; inset: 0; opacity: 0; width: 100%; }
+.dmsg { display: flex; gap: 10px; align-items: flex-start; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 18px; margin: 12px 0 0; text-align: left; }
+.dmsg.ok { background: var(--oks); color: var(--ok); }
+.dmsg.err { background: var(--ers); color: var(--er); }
+.dmsg.info { background: var(--acs); color: var(--ac); }
+.dtoast { position: absolute; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top)); z-index: 30; display: flex; gap: 10px; align-items: flex-start; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); background: var(--acs); color: var(--ac); }
+/* Mêmes tons que les bandeaux de la maquette D-12 (réseau revenu, commande retirée, session fermée). */
+.dtoast.ok { background: var(--oks); color: var(--ok); }
+.dtoast.warn { background: var(--warns); color: var(--warn); }
+.dtoast.err { background: var(--ers); color: var(--er); }
+.dempty { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 28px 16px; color: var(--tx2); }
+.dempty .ico { width: 32px; height: 32px; color: var(--tx3); }
+.dlayer { position: absolute; inset: 0; z-index: 20; background: var(--b); }
+.dspin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--acs); border-top-color: var(--ac); animation: dspin 0.8s linear infinite; margin: 40vh auto 0; display: block; }
+@keyframes dspin { to { transform: rotate(360deg); } }
+.ksearch input { all: unset; flex: 1; min-width: 0; }
+.dset { width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--bd); padding: 0; background: none; color: inherit; cursor: pointer; font: inherit; }
+.dset span.ktgl { flex: none; }
+.dset > .ico:last-child { color: var(--tx3); }
+.kh-route { pointer-events: none; }
+.dta { width: 100%; box-sizing: border-box; resize: none; }
+.dsh-ic.ko { background: var(--ers); color: var(--er); }
+.dtoast > .ico { width: 18px; height: 18px; flex: none; }
+.dsuf { position: relative; }
+.dsuf > b { position: absolute; right: 14px; bottom: 14px; color: var(--tx3); font-weight: 500; }
+[hidden] { display: none !important; }
+
+/* Numéro du livreur (D-01) : indicatif à gauche, choisi dans la liste (Cameroun par défaut), numéro mis en forme. */
+.dtel { position: relative; display: flex; align-items: center; height: 48px; border-radius: 12px; border: 1px solid var(--bd); background: var(--s); overflow: hidden; }
+.dtel:focus-within { border-color: var(--ac); }
+.dtel select { position: absolute; left: 0; top: 0; bottom: 0; width: 84px; opacity: 0; cursor: pointer; }
+.dtel-cc { flex: none; width: 84px; height: 100%; display: grid; place-items: center; font-size: 17px; font-weight: 600; color: var(--tx); border-right: 1px solid var(--bd); pointer-events: none; }
+.dtel-cc::after { content: ''; }
+.dfield .dtel input { flex: 1; min-width: 0; height: 100%; border: 0; border-radius: 0; background: transparent; text-align: left; padding: 0 14px; outline: none; }

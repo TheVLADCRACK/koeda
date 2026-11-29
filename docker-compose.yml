@@ -1,0 +1,23 @@
+# Base de développement uniquement. Écoute sur 127.0.0.1 : jamais exposée au réseau.
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:5432:5432'
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+      KOEDA_OWNER_PASSWORD: ${KOEDA_OWNER_PASSWORD:?manquant}
+      KOEDA_APP_PASSWORD: ${KOEDA_APP_PASSWORD:?manquant}
+      KOEDA_WORKER_PASSWORD: ${KOEDA_WORKER_PASSWORD:?manquant}
+      KOEDA_ADMIN_PASSWORD: ${KOEDA_ADMIN_PASSWORD:?manquant}
+    volumes:
+      - koeda-db:/var/lib/postgresql/data
+      - ./packages/db/dev/init-roles.sh:/docker-entrypoint-initdb.d/init-roles.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d koeda']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  koeda-db:

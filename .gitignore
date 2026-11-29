@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.turbo/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+next-env.d.ts
+apps/app/public/flags/
+Exemples interfaces/
+APK/

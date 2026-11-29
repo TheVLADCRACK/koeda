@@ -1,0 +1,2 @@
+/* shortcut: la console reprend la feuille du back-office (mêmes jetons et composants) ; à déplacer dans @koeda/ui si elle diverge. */
+@import '../../app/app/globals.css';

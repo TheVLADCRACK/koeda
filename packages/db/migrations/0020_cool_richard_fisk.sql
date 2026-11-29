@@ -1,0 +1,2 @@
+ALTER TABLE "app"."orders" DROP CONSTRAINT "orders_amounts";--> statement-breakpoint
+ALTER TABLE "app"."orders" ADD CONSTRAINT "orders_amounts" CHECK ("app"."orders"."amount_to_collect" >= 0 and "app"."orders"."fee" >= 0 and coalesce("app"."orders"."shipment_cost", 0) >= 0);

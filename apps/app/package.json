@@ -1,0 +1,41 @@
+{
+  "name": "@koeda/app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc -p .",
+    "predev": "cp -R ../../packages/ui/assets/flags public/",
+    "prebuild": "cp -R ../../packages/ui/assets/flags public/"
+  },
+  "dependencies": {
+    "@hugeicons/core-free-icons": "4.4.0",
+    "@hugeicons/react": "1.1.10",
+    "@koeda/core": "*",
+    "@koeda/db": "*",
+    "@koeda/i18n": "*",
+    "@koeda/ui": "*",
+    "better-auth": "1.7.27",
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.19",
+    "jspdf": "4.2.1",
+    "jspdf-autotable": "5.0.9",
+    "next": "16.4.6",
+    "next-intl": "4.15.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "web-push": "3.6.7",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/web-push": "3.6.4",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "4.3.5"
+  }
+}
