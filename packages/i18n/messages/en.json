@@ -1,5 +1,6 @@
 {
   "common": {
+    "back": "Back",
     "language": "Language",
     "terms": "Terms",
     "privacy": "Privacy",
@@ -16,7 +17,8 @@
     "signOutText": "You'll need to sign in again to come back.",
     "cancel": "Cancel",
     "copied": "Copied",
-    "copyHint": "Click to copy"
+    "copyHint": "Click to copy",
+    "later": "Later"
   },
   "fields": {
     "firstName": "First name",
@@ -150,7 +152,8 @@
       "questions": "A few questions",
       "notifications": "Notifications",
       "partners": "Your partners",
-      "first-order": "First order"
+      "first-order": "First order",
+      "drivers": "Your drivers"
     },
     "continue": "Continue",
     "later": "Later",
@@ -165,10 +168,10 @@
     "timezoneHelp": "Your country has several time zones: this sets archiving, the evening statement and time slots.",
     "agencyTip": "Did you know?",
     "agencyTipText": "Every evening your partners receive a statement in your name, ready to share on WhatsApp.",
-    "questionsTitle": "A few quick questions",
-    "questionsSubtitle": "They help us tailor Koeda to agencies like yours.",
+    "questionsTitle": "Tell us about your business",
+    "questionsSubtitle": "Five quick questions, one answer each.",
     "questionRequired": "Answer this question to continue.",
-    "questionsTip": "Your answers stay private: they are only used to improve Koeda.",
+    "questionsTip": "Your answers help us improve Koeda for agencies like yours. They stay confidential.",
     "notifTitle": "Never miss an order",
     "notifSubtitle": "Allow notifications: new partner orders, reminders, evening statement.",
     "notifSample": "New order · Kanga Shop",
@@ -187,7 +190,29 @@
     "firstOrderSubtitle": "We've put an example. Replace it with a real message if you have one.",
     "firstOrderTip": "Copy an order received on WhatsApp and paste it: Koeda fills in the form for you.",
     "firstOrderExample": "Nombre de commande : 1\nProduit : Powerbank\nMontant total : 13 900 FCFA\nHeure de livraison :\nLieu de livraison : jouvence\nTéléphone : {phone}",
-    "firstOrderNoPartner": "Add a partner in the previous step to create an order, or skip this step."
+    "firstOrderNoPartner": "Add a partner in the previous step to create an order, or skip this step.",
+    "driversTitle": "Add your drivers",
+    "driversSubtitle": "Each driver gets a 6-digit code to sign in to the app.",
+    "driversTip": "The driver installs the app, enters their number and the code. No password, no SMS.",
+    "driverName": "Driver name",
+    "driverNamePh": "e.g. Serge Tchouta",
+    "addDriver": "Add this driver",
+    "back": "Back",
+    "stepOptional": "Step {n} of {total} · optional",
+    "stepQuestions": "Step {n} of {total} · 30 seconds",
+    "payoutOperator": "Payout: operator",
+    "payoutNumber": "Payout number",
+    "toCheck": "to check",
+    "toFill": "to fill in",
+    "pfProduct": "Product",
+    "pfAmount": "Amount to collect",
+    "pfPlace": "Place",
+    "pfPhone": "Customer's phone",
+    "pfPartner": "Partner",
+    "pfFee": "Delivery fee",
+    "createOrder": "Create the order",
+    "firstOrderFeeMissing": "Enter the delivery fee.",
+    "firstOrderCheck": "Check the fields marked to check or to fill in."
   },
   "notifications": {
     "enable": "Turn on",
@@ -1669,11 +1694,12 @@
       "orange": "Orange Money",
       "mtn": "MTN Mobile Money",
       "card": "Bank card",
+      "checkout": "Mobile Money or card",
       "phone": "Mobile Money number",
       "back": "Back",
       "next": "Continue",
       "payBtn": "Pay {amount}",
-      "secure": "Payment secured by KPay.",
+      "secure": "Secure payment.",
       "waiting": "Approve the payment on your phone",
       "waitingHelp": "If the request does not arrive, open your Mobile Money menu to approve it.",
       "success": "{plan} subscription active until {date}.",
@@ -1685,7 +1711,8 @@
       "upgradeNote": "Higher plan: immediate, your remaining days are converted pro rata.",
       "downgradeNote": "The new plan will start on your renewal date, {date}.",
       "redirect": "Opening the secure payment page…",
-      "cardNote": "Payment on the secure KPay page; currency conversion is automatic."
+      "cardNote": "Payment on a secure page; currency conversion is automatic.",
+      "checkoutNote": "You will choose your operator or card on the secure payment page."
     },
     "banner": {
       "soon": "Your subscription ends in {n, plural, one {# day} other {# days}}",
@@ -1722,7 +1749,7 @@
       "billed": "Billed to {agency}, {city}",
       "line": "Koeda {plan} · {months, plural, one {# month} other {# months}}",
       "until": "Subscription paid until {date}",
-      "method": "Payment method: {method} · KPay reference: {reference}",
+      "method": "Payment method: {method} · Reference: {reference}",
       "amount": "Amount",
       "total": "Total paid",
       "file": "invoice",
@@ -1730,7 +1757,7 @@
     },
     "return": {
       "title": "Payment return",
-      "text": "Checking the payment with KPay…"
+      "text": "Checking the payment…"
     }
   },
   "partner": {
@@ -1795,12 +1822,13 @@
       "sentByYou": "sent by you at {time}",
       "empty": "No orders here",
       "emptyHelp": "Send your first order to {agency}.",
-      "failures": "Today's failures"
+      "failures": "Today's failures",
+      "all": "All"
     },
     "detail": {
       "createdByYou": "Created from your space",
       "created": "Created by the agency",
-      "received": "Driver assigned",
+      "received": "Received by the agency",
       "k": {
         "launched": "On the way with {driver}",
         "delivered": "Delivered",
@@ -1813,7 +1841,10 @@
       "net": "Net for you",
       "feeLater": "Shown once the order is finished",
       "driver": "Driver",
-      "callAgency": "Call the agency"
+      "callAgency": "Call the agency",
+      "customer": "customer {phone}",
+      "close": "Close",
+      "feeShort": "Fees"
     },
     "report": {
       "title": "Report a problem",
@@ -1828,7 +1859,9 @@
         "fee": "Wrong fee",
         "other": "Other"
       },
-      "explain": "Explain"
+      "explain": "Explain",
+      "failedOn": "failed on {date}",
+      "deliveredOn": "delivered on {date}"
     },
     "new": {
       "subtitle": "It reaches {agency} right away, with a sound.",
@@ -1840,7 +1873,7 @@
       "place": "Delivery place",
       "hour": "Preferred time (optional)",
       "asap": "As soon as possible",
-      "other": "Other time…",
+      "other": "Other…",
       "before": "Before {h}:00",
       "note": "Note for the driver (optional)",
       "summary": "Summary",
@@ -1851,7 +1884,13 @@
       "stockLow": "Only {n} {name} left in stock. Lower the quantity or tell the agency.",
       "unavailable": "The agency cannot receive orders right now.",
       "invalid": "Check the highlighted fields.",
-      "closed": "Outside delivery hours: your order will be handled tomorrow morning."
+      "closed": "Outside delivery hours: your order will be handled tomorrow morning.",
+      "hourLabel": "Preferred time",
+      "noteLabel": "Note for the rider",
+      "optional": "(optional)",
+      "evening": "This evening",
+      "toCollect": "To collect",
+      "agency": "Agency"
     },
     "money": {
       "file": "statement",
@@ -1898,7 +1937,16 @@
       "noTransfers": "No payouts yet.",
       "payoutNumber": "Payout number",
       "noPayout": "No number saved.",
-      "changePayout": "To change it, contact {agency}."
+      "changePayout": "To change it, contact {agency}.",
+      "paidOut": "Already paid out",
+      "lastPayouts": "Last payouts",
+      "copy": "Copy",
+      "paidOn": "Paid out on {date} at {time} · {method}",
+      "pickLine": "Tap the number of the order to report: it opens with “Report a problem”.",
+      "pdfFull": "Download PDF",
+      "reversed": "Paid out",
+      "reportLine": "Report a line",
+      "page": "Page 1 / 1"
     },
     "stock": {
       "stable": "stable",
@@ -1922,7 +1970,17 @@
       "low": "Low stock",
       "receipts": "Goods receipts",
       "receiptLine": "no. {n} · {items} items received by {by}",
-      "noReceipts": "No goods receipts."
+      "noReceipts": "No goods receipts.",
+      "subMonth": "{now} · compared with {prev}",
+      "subYear": "{now} · compared with {prev}",
+      "subWeek": "Week of {now} · compared with the previous one",
+      "receiptHead": "No. {n} · {date}",
+      "receiptSub": "{items} items received by {by}",
+      "receiptFile": "goods-receipt",
+      "receiptTitle": "Goods receipt No. {n} · {date}",
+      "receivedBy": "Received by {by}",
+      "qty": "Quantity",
+      "signatureBefore": "Generated with"
     },
     "join": {
       "from": "Invitation from {agency}",
@@ -1961,8 +2019,8 @@
       "title": "Your parcels, your money, live.",
       "text": "No more calling the agency to know where a delivery stands.",
       "card1": "Powerbank × 1 · Jouvence",
-      "card1Status": "Delivered",
-      "card1Line": "12:40 · 13,900 F collected",
+      "card1Status": "Delivered 12:40",
+      "card1Line": "13,900 F collected by MTJ Livraison",
       "card2Label": "To receive tonight",
       "card2Value": "135,500 F",
       "card2Line": "Today's statement updated live",
@@ -2033,6 +2091,14 @@
     "order_created": {
       "title": "New order {number} · {partner}",
       "text": "{items} · {place}"
+    },
+    "partner_delivered": {
+      "title": "Order delivered · {number}",
+      "text": "{place}"
+    },
+    "partner_failed": {
+      "title": "Order failed · {number}",
+      "text": "{place} · reason in the order details"
     }
   },
   "notifCenter": {

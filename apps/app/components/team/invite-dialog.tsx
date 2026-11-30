@@ -11,6 +11,7 @@ import { Dialog } from '../form/dialog';
 import { Banner, TextField } from '../form/fields';
 import { api } from './api';
 import { PermissionChecklist, TemplateSelect } from './permissions';
+import { CopyValue } from '../form/copy-value';
 
 const EMPTY = { firstName: '', lastName: '', email: '', phone: '' };
 
@@ -24,13 +25,11 @@ export function InviteDialog({ open, onClose, country, agencyName, templates, al
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState<{ email: string; url: string } | null>(null);
-  const [copied, setCopied] = useState(false);
 
   function close() {
     setForm(EMPTY);
     setSent(null);
     setErrors({});
-    setCopied(false);
     onClose();
   }
 
@@ -94,14 +93,10 @@ export function InviteDialog({ open, onClose, country, agencyName, templates, al
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => navigator.clipboard.writeText(sent.url).then(() => setCopied(true), () => setCopied(false))}
-            >
+            <CopyValue value={sent.url} className="btn btn-secondary">
               <HugeiconsIcon icon={Copy01Icon} className="ico" />
-              {copied ? t('team.copied') : t('team.copy')}
-            </button>
+              {t('team.copy')}
+            </CopyValue>
             <a
               className="btn btn-secondary"
               target="_blank"

@@ -13,8 +13,9 @@ import { fail, parseBody, type ApiEnv } from '../http';
 import { inAgency, type Membership } from '../membership';
 import { businessDay } from '../money-day';
 import { currencyDecimals } from '../network-data';
-import { membersWith, notify } from '../notify';
+import { membersWith, notify, notifyPartnerClosed } from '../notify';
 import { notifyAgency, subscribe } from '../realtime';
+import { readSupport, supportBody, supportFaq, writeSupport } from './support';
 import { stockOnTransition } from '../stock-moves';
 
 /**
@@ -193,6 +194,7 @@ driver.post('/actions', async (c) => {
         .set({ status: to, closedAt: at, updatedAt: now, ...(reassigned && { driverId: d.driverId }), ...(amount !== undefined && { amountToCollect: amount }), ...(a.reschedule && a.action !== 'deliver' && { rescheduledText: a.reschedule }) })
         .where(eq(o.id, row.id));
       await stockOnTransition({ tx, agencyId: d.agencyId, userId: null }, { id: row.id, type: row.type, driverId: d.driverId }, row.status, to);
+      await notifyPartnerClosed(tx, d.agencyId, row.id, to);
       const base = { agencyId: d.agencyId, orderId: row.id, actorType: 'driver', actorId: d.driverId, occurredAt: at };
       if (amount !== undefined) await tx.insert(ev).values({ id: uuidv7(), ...base, kind: 'edited', fromStatus: row.status, toStatus: row.status, text: JSON.stringify({ field: 'amountToCollect', from: row.amount, to: amount, why: text }) });
       await tx.insert(ev).values({ id: a.id, ...base, kind: { deliver: 'delivered', fail: 'failed', cancel: 'cancelled' }[a.action], fromStatus: row.status, toStatus: to, reasonId: a.reasonId ?? null, text: text || null });
@@ -248,6 +250,23 @@ driver.post('/logout', async (c) => {
   if ('error' in d) return d.error;
   await run(d, (tx) => tx.update(schema.driverSessions).set({ revokedAt: new Date() }).where(eq(schema.driverSessions.id, d.sessionId)));
   return c.json({ status: 'ok' });
+});
+
+/** Support (décision du 29/11) : le livreur écrit à l'équipe Koeda depuis Réglages ; sa conversation est rattachée à son agence. */
+driver.get('/support', async (c) => {
+  const d = await auth(c);
+  if ('error' in d) return d.error;
+  const data = await run(d, (tx) => readSupport(tx, { partnerId: null, driverId: d.driverId }));
+  return c.json({ ...data, faq: await supportFaq(c.req.query('lang') === 'en' ? 'en' : 'fr') });
+});
+
+driver.post('/support/messages', async (c) => {
+  const b = await parseBody(c, supportBody);
+  if ('error' in b) return b.error;
+  const d = await auth(c);
+  if ('error' in d) return d.error;
+  await run(d, (tx) => writeSupport(tx, d.agencyId, { partnerId: null, driverId: d.driverId }, { ...b.data, name: d.name, userId: null }));
+  return c.json({ status: 'ok' }, 201);
 });
 
 /** Historique au-delà des 30 jours gardés sur le téléphone (D-11), dans la limite du détail conservé (90 jours). */

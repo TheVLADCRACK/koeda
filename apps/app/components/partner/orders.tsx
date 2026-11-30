@@ -1,6 +1,6 @@
 'use client';
-import { formatMoney } from '@koeda/core';
-import { PackageAddIcon, PackageIcon } from '@hugeicons/core-free-icons';
+import { formatMoney, nationalPhone } from '@koeda/core';
+import { Alert02Icon, CallIcon, Cancel01Icon, PackageAddIcon, PackageIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -39,10 +39,10 @@ export function PartnerOrders({ data, partner, agency }: { data: Awaited<ReturnT
   const t = useTranslations('partner');
   const f = usePartnerFormat(data);
   const reason = useReason();
-  const [tab, setTab] = useState<'open' | 'done'>('open');
+  const [tab, setTab] = useState<'open' | 'done' | 'all'>('open');
   const delivered = data.done.filter((x) => x.status === 'delivered').length;
   const failed = data.done.filter((x) => x.status === 'failed');
-  const rows = tab === 'open' ? data.open : data.done;
+  const rows = tab === 'open' ? data.open : tab === 'done' ? data.done : [...data.open, ...data.done];
   const diff = delivered - data.lastWeek;
   const today = f.date(new Date().toISOString());
 
@@ -75,6 +75,7 @@ export function PartnerOrders({ data, partner, agency }: { data: Awaited<ReturnT
             {t(k === 'open' ? 'orders.open' : 'orders.doneToday')} <span className="cnt">{(k === 'open' ? data.open : data.done).length}</span>
           </button>
         ))}
+        <button type="button" role="tab" aria-selected={tab === 'all'} onClick={() => setTab('all')}>{t('orders.all')}</button>
       </div>
       {rows.length ? (
         <div className="card" style={{ overflowX: 'auto' }}>
@@ -139,51 +140,63 @@ export function PartnerOrderView({ data, agency }: { data: NonNullable<Awaited<R
   const t = useTranslations('partner');
   const f = usePartnerFormat(data);
   const reason = useReason();
+  const router = useRouter();
   const [report, setReport] = useState(false);
   const o = data.order;
   const done = o.status === 'delivered' || o.status === 'failed';
   const step = (kind: string, actor: string) =>
     kind === 'created' ? t(actor === 'partner' ? 'detail.createdByYou' : 'detail.created') : kind === 'assigned' || kind === 'reassigned' ? t('detail.received') : t.has(`detail.k.${kind}` as never) ? t(`detail.k.${kind}` as never, { driver: o.driver ?? '' } as never) : kind;
 
+  const close = () => router.push('/p');
   return (
     <>
-      <div className="pgh">
-        <div>
-          <div className="crumb"><Link className="link" href="/p">{t('orders.title')}</Link></div>
-          <h1 style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>{o.items} <StatusPill o={o} /></h1>
-          <p className="sub num">{`${o.number} · ${o.place}`}</p>
+      <div className="drawer-bg" onClick={close} />
+      <aside className="drawer" role="dialog" aria-modal="true" aria-label={o.items} onKeyDown={(e) => e.key === 'Escape' && close()}>
+        <div className="drawer-h">
+          <div style={{ flex: 1 }}>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <b style={{ fontSize: 18 }}>{o.items}</b>
+              <StatusPill o={o} />
+            </div>
+            <div className="muted num" style={{ fontSize: 12, marginTop: 4 }}>{`${o.number} · ${o.place} · ${t('detail.customer', { phone: nationalPhone(o.customer) })}`}</div>
+          </div>
+          <Link className="ibtn" href="/p" aria-label={t('detail.close')}><HugeiconsIcon icon={Cancel01Icon} className="ico" /></Link>
         </div>
-      </div>
-      <div className="money-grid">
-        <section className="card card-b num">
-          <div className="sumrow"><span className="muted">{t(done ? 'detail.collected' : 'orders.toCollect')}</span><b>{f.money(o.status === 'failed' ? 0 : o.amount)}</b></div>
-          {done ? (
-            <>
-              <div className="sumrow"><span className="muted">{t('detail.fee')}</span><b>{f.money(-(o.fee ?? 0))}</b></div>
-              <div className="sumrow"><span>{t('detail.net')}</span><b>{f.money(o.net ?? 0)}</b></div>
-            </>
-          ) : (
-            <div className="sumrow"><span className="muted">{t('detail.fee')}</span><span className="muted">{t('detail.feeLater')}</span></div>
-          )}
-          {o.driver && <div className="sumrow"><span className="muted">{t('detail.driver')}</span><b>{o.driver}</b></div>}
+        <div className="drawer-b">
+          <dl className="kv num">
+            <dt>{t(done ? 'detail.collected' : 'orders.toCollect')}</dt>
+            <dd>{f.money(o.status === 'failed' ? 0 : o.amount)}</dd>
+            <dt>{t(done ? 'detail.fee' : 'detail.feeShort')}</dt>
+            {done ? <dd>{f.money(-(o.fee ?? 0))}</dd> : <dd className="muted">{t('detail.feeLater')}</dd>}
+            {done && (
+              <>
+                <dt>{t('detail.net')}</dt>
+                <dd><b>{f.money(o.net ?? 0)}</b></dd>
+              </>
+            )}
+            {o.driver && (
+              <>
+                <dt>{t('detail.driver')}</dt>
+                <dd>{o.driver}</dd>
+              </>
+            )}
+          </dl>
           {o.status === 'failed' && reason(o.reason) && <Banner tone="err">« {reason(o.reason)} »</Banner>}
           {data.dispute && <Banner tone={data.dispute.closedAt ? 'ok' : 'info'}>{data.dispute.response ?? t('report.pending')}</Banner>}
-        </section>
-        <section className="card card-b">
-          <div className="tl">
-            {[...data.events].reverse().map((e, i) => (
-              <div key={i}>
+          <div className="tl asc num">
+            {data.events.map((e, i) => (
+              <div key={i} className={i === data.events.length - 1 ? 'c' : undefined}>
                 <b>{step(e.kind, e.actor)}</b>
-                <div className="when num">{f.time(e.at)}</div>
+                <div className="when">{f.time(e.at)}</div>
               </div>
             ))}
           </div>
-        </section>
-      </div>
-      <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
-        {agency.phone && <a className="btn btn-secondary" href={`tel:${agency.phone}`}>{t('detail.callAgency')}</a>}
-        {done && !data.dispute && <button type="button" className="btn btn-secondary" onClick={() => setReport(true)}>{t('report.title')}</button>}
-      </div>
+        </div>
+        <div className="drawer-f">
+          {agency.phone ? <a className="btn btn-secondary" style={{ flex: 1 }} href={`tel:${agency.phone}`}><HugeiconsIcon icon={CallIcon} className="ico" />{t('detail.callAgency')}</a> : null}
+          {done && !data.dispute && <button type="button" className="btn btn-alert" style={{ flex: 1 }} onClick={() => setReport(true)}><HugeiconsIcon icon={Alert02Icon} className="ico" />{t('report.title')}</button>}
+        </div>
+      </aside>
       {report && <ReportDialog order={o} agency={agency.name} onClose={() => setReport(false)} />}
     </>
   );
@@ -192,6 +205,7 @@ export function PartnerOrderView({ data, agency }: { data: NonNullable<Awaited<R
 function ReportDialog({ order, agency, onClose }: { order: PartnerOrder; agency: string; onClose: () => void }) {
   const t = useTranslations('partner.report');
   const tf = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const [reason, setReason] = useState<'delivered' | 'amount' | 'fee' | 'other'>(order.status === 'failed' ? 'delivered' : 'amount');
   const [text, setText] = useState('');
@@ -218,20 +232,19 @@ function ReportDialog({ order, agency, onClose }: { order: PartnerOrder; agency:
         </>
       }
     >
-      <p className="muted num" style={{ marginTop: 0 }}>{`${order.items} · ${order.number}`}</p>
+      <p className="muted num" style={{ fontSize: 13, margin: '4px 0 14px' }}>{[order.items, order.number, order.closedAt ? t(order.status === 'failed' ? 'failedOn' : 'deliveredOn', { date: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(new Date(order.closedAt)) }) : null].filter(Boolean).join(' · ')}</p>
       {error && <Banner tone="err">{error}</Banner>}
-      <div className="lbl" style={{ marginBottom: 8 }}>{t('what')}</div>
-      <div style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
-        {(['delivered', 'amount', 'fee', 'other'] as const).map((k) => (
-          <label key={k} className="choice">
-            <input type="radio" name="reason" checked={reason === k} onChange={() => setReason(k)} />
-            {t(`r.${k}`)}
-          </label>
-        ))}
-      </div>
       <div className="field">
+        <span className="lbl">{t('what')}</span>
+        <div className="reasons" role="radiogroup" aria-label={t('what')} style={{ margin: 0 }}>
+          {(['delivered', 'amount', 'fee', 'other'] as const).map((k) => (
+            <button key={k} type="button" role="radio" aria-checked={reason === k} className={reason === k ? 'on3' : undefined} onClick={() => setReason(k)}>{t(`r.${k}`)}</button>
+          ))}
+        </div>
+      </div>
+      <div className="field" style={{ marginBottom: 0 }}>
         <label htmlFor="report-text">{t('explain')}</label>
-        <textarea id="report-text" className="ta" maxLength={480} value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea id="report-text" className="ta" style={{ minHeight: 76 }} maxLength={480} value={text} onChange={(e) => setText(e.target.value)} />
       </div>
     </Dialog>
   );

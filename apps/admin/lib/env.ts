@@ -7,6 +7,7 @@ const schema = z.object({
   ADMIN_AUTH_SECRET: z.string().min(32),
   ADMIN_AUTH_URL: z.url(),
   BETTER_AUTH_URL: z.url(), // adresse du back-office des agences (liens « Ouvrir »)
+  PUBLIC_SITE_URL: z.url().optional().or(z.literal('').transform(() => undefined)), // lien « Koeda » des documents
 });
 
 let cached: z.infer<typeof schema> | undefined;

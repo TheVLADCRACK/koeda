@@ -1,0 +1,2 @@
+ALTER TABLE "ops"."maintenance" DROP CONSTRAINT "maintenance_scope";--> statement-breakpoint
+ALTER TABLE "ops"."maintenance" ADD CONSTRAINT "maintenance_scope" CHECK ("ops"."maintenance"."scope" in ('platform', 'payments', 'backoffice', 'partner', 'driver'));

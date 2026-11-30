@@ -4,6 +4,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { deleteCookie, getCookie } from 'hono/cookie';
 import { startSubscription } from '../billing';
+import { confirmSignupToSite } from '../site-conversion';
 import { z } from 'zod';
 import { getDb } from '../db';
 import { fail, sessionOf, type ApiEnv } from '../http';
@@ -64,6 +65,10 @@ onboarding.post('/agency', async (c) => {
       await startSubscription(tx, agencyId, userId, getCookie(c, 'koeda_ref'));
     });
     deleteCookie(c, 'koeda_ref', { path: '/' });
+    // Attribution au site public (visite d'origine) : envoyée après la création, jamais bloquante.
+    await confirmSignupToSite({ agencyId, kv: getCookie(c, 'koeda_kv'), plan: getCookie(c, 'koeda_plan'), country });
+    deleteCookie(c, 'koeda_kv', { path: '/' });
+    deleteCookie(c, 'koeda_plan', { path: '/' });
   } catch (error) {
     // Double envoi : l'autre requête a déjà créé l'agence (index unique sur members.user_id).
     if ((error as { cause?: { code?: string } }).cause?.code === '23505' && (await getMembership(userId))) {
@@ -113,6 +118,20 @@ onboarding.post('/complete', async (c) => {
       .update(a)
       .set({ onboardingCompletedAt: new Date(), updatedAt: new Date() })
       .where(and(eq(a.id, m.agency.id), isNull(a.onboardingCompletedAt))),
+  );
+  return c.json({ status: 'ok' });
+});
+
+// A-08 : étape facultative « Vos livreurs », faite ou remise à plus tard.
+onboarding.post('/drivers-done', async (c) => {
+  const session = await sessionOf(c);
+  if (!session) return fail(c, 401, 'unauthenticated', 'Connectez-vous.');
+  const m = await getMembership(session.user.id);
+  if (!m?.member.isOwner) return fail(c, 403, 'forbidden', 'Action réservée au propriétaire.');
+  if ((await onboardingStep(session.user.id, m)) !== 'drivers') return c.json({ status: 'ok' });
+  const a = schema.agencies;
+  await inAgency(m.agency.id, session.user.id, (tx) =>
+    tx.update(a).set({ onboardingDriversAt: new Date(), updatedAt: new Date() }).where(and(eq(a.id, m.agency.id), isNull(a.onboardingDriversAt))),
   );
   return c.json({ status: 'ok' });
 });

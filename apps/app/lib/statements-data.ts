@@ -7,7 +7,7 @@ import { inAgency, type Membership } from './membership';
 import { businessDay } from './money-day';
 import { currencyDecimals } from './network-data';
 
-export type StatementLine = { number: string; items: string; place: string; status: string; type: string; collected: number; fee: number; net: number };
+export type StatementLine = { id?: string; number: string; items: string; place: string; status: string; type: string; collected: number; fee: number; net: number };
 export type StatementSummary = {
   partnerId: string;
   partner: string;
@@ -107,6 +107,7 @@ export async function loadStatements(
   });
   const storageToday = data.selectedId ? storageCharges(data.fees.get(data.selectedId) ?? [], day.day).filter((ch) => ch.on === day.day) : [];
   const lines: StatementLine[] = data.lineOrders.map((x) => ({
+    id: x.id,
     number: formatOrderNumber(m.agency.orderPrefix, x.number),
     items: data.items.filter((it) => it.orderId === x.id).map((it) => `${it.label} × ${it.quantity}`).join(', '),
     place: x.place,

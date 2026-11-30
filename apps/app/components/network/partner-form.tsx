@@ -200,11 +200,32 @@ export function PartnerForm({
   );
 
   if (compact) {
+    // Onboarding (A-09) : champs à plat, opérateur en liste à côté du numéro de reversement.
+    const p0 = payouts[0]!;
     return (
-      <form onSubmit={submit} noValidate className="card card-b">
+      <form onSubmit={submit} noValidate>
         {banner && <Banner tone="err">{banner}</Banner>}
         {identity}
-        {payoutBlock(payouts[0]!, 0)}
+        <div className="row2">
+          {operators.length ? (
+            <div className="field">
+              <label htmlFor={`${id}-op`}>{t('onboarding.payoutOperator')}</label>
+              <div className={`input${errors['payouts.0.operator'] ? ' err' : ''}`}>
+                <select id={`${id}-op`} value={p0.operatorCode ?? ''} onChange={(e) => setPayout(0, { operatorCode: e.target.value || null })}>
+                  <option value="" disabled>{t('partners.operator')}</option>
+                  {operators.map((o) => (
+                    <option key={o.code} value={o.code}>{o.name}</option>
+                  ))}
+                </select>
+              </div>
+              {errors['payouts.0.operator'] && <span className="help err">{errors['payouts.0.operator']}</span>}
+            </div>
+          ) : (
+            <TextField label={t('partners.operatorOther')} value={p0.operatorOther} maxLength={40} error={errors['payouts.0.operator']} onChange={(e) => setPayout(0, { operatorOther: e.target.value })} />
+          )}
+          <PhoneField label={t('onboarding.payoutNumber')} country={country} value={p0.number} error={errors['payouts.0.number']} autoComplete="off" onChange={(number) => setPayout(0, { number })} />
+        </div>
+        <TextField label={t('partners.holder')} value={p0.holderName} maxLength={80} autoComplete="off" error={errors['payouts.0.holderName']} onChange={(e) => setPayout(0, { holderName: e.target.value })} />
         <button type="submit" className="btn btn-secondary" disabled={saving} aria-busy={saving}>
           <HugeiconsIcon icon={Add01Icon} className="ico" />
           {t('onboarding.addPartner')}
@@ -273,18 +294,6 @@ export function PartnerForm({
       )}
     </div>
   );
-
-  // Onboarding (A-09) : fiche courte sur une colonne.
-  if (compact)
-    return (
-      <form onSubmit={submit} noValidate className="stack-16" style={{ maxWidth: 640 }}>
-        {banner && <Banner tone="err">{banner}</Banner>}
-        <div className="sec"><h3>{t('partners.identity')}</h3>{identity}</div>
-        {payoutSec}
-        <div className="sec"><h3>{t('partners.habits')}</h3>{frequency}{notes}</div>
-        {buttons}
-      </form>
-    );
 
   // Nouveau partenaire / Modifier (A-19 bis) : identité et reversement à gauche, stock et habitudes à droite.
   return (

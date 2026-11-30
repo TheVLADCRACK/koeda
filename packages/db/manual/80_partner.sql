@@ -39,6 +39,11 @@ BEGIN
       WHEN t = 'drivers' THEN 'id IN (SELECT driver_id FROM app.orders)'
       -- Réglages communs de l'agence, nécessaires à l'affichage et à la création de commande
       WHEN t IN ('agencies', 'reasons', 'order_counters', 'partner_links', 'partner_invitations') THEN 'true'
+      -- Ses notifications (livrée, échec) : la règle own_rows limite déjà à ses propres lignes
+      WHEN t = 'notifications' THEN 'true'
+      -- Support : ses propres conversations avec l'équipe Koeda, jamais celles de l'agence
+      WHEN t = 'support_conversations' THEN 'partner_id = app.partner_scope()'
+      WHEN t = 'support_messages' THEN 'conversation_id IN (SELECT id FROM app.support_conversations)'
       ELSE 'false'
     END;
     EXECUTE format('DROP POLICY IF EXISTS partner_scope ON app.%I', t);

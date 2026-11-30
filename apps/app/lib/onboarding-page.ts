@@ -4,6 +4,9 @@ import { partnerLinksOf } from './partner';
 import { currentSession } from './auth-page';
 import { getMembership, onboardingStep, type OnboardingStep } from './membership';
 
+const ORDER: OnboardingStep[] = ['agency', 'questions', 'drivers', 'partners', 'first-order', 'notifications'];
+const OPTIONAL: OnboardingStep[] = ['drivers', 'partners', 'first-order'];
+
 /** Aiguillage des pages : chaque utilisateur est renvoyé à l'étape où il en est. */
 export async function requireStep(expected: OnboardingStep) {
   const session = await currentSession();
@@ -17,6 +20,8 @@ export async function requireStep(expected: OnboardingStep) {
     if ((await partnerLinksOf(session.user.id)).length) redirect('/p');
   }
   const step = await onboardingStep(session.user.id, membership);
-  if (step !== expected) redirect(step === 'done' ? '/' : `/onboarding/${step}`);
+  // « Retour » : une étape facultative déjà passée se rouvre ; les étapes obligatoires faites, non.
+  const back = OPTIONAL.includes(expected) && step !== 'done' && ORDER.indexOf(expected) < ORDER.indexOf(step);
+  if (step !== expected && !back) redirect(step === 'done' ? '/' : `/onboarding/${step}`);
   return { session, membership };
 }

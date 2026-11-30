@@ -39,6 +39,14 @@ export function SignupForm({
   useEffect(() => {
     const ref = new URLSearchParams(location.search).get('ref')?.toUpperCase();
     if (ref && /^[A-Z0-9]{7}$/.test(ref)) document.cookie = `koeda_ref=${ref}; Max-Age=${60 * 86400}; Path=/; SameSite=Lax; ${location.protocol === 'https:' ? 'Secure' : ''}`;
+    // Site public : identifiant de visite (aléatoire, sans donnée personnelle) et formule choisie, gardés 7 jours
+    // le temps de l'inscription, pour confirmer la conversion au site (docs/site/CONVERSIONS.md).
+    const q = new URLSearchParams(location.search);
+    const kv = q.get('kv');
+    const plan = q.get('plan');
+    const secure = location.protocol === 'https:' ? 'Secure' : '';
+    if (kv && /^[a-f0-9]{32}$/.test(kv)) document.cookie = `koeda_kv=${kv}; Max-Age=${7 * 86400}; Path=/; SameSite=Lax; ${secure}`;
+    if (plan && /^(essentiel|pro|business)$/.test(plan)) document.cookie = `koeda_plan=${plan}; Max-Age=${7 * 86400}; Path=/; SameSite=Lax; ${secure}`;
   }, []);
 
   async function submit(e: React.FormEvent) {

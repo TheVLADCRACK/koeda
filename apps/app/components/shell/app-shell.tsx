@@ -9,17 +9,19 @@ import { currentMaintenance } from '@/lib/ops';
 import { env } from '@/lib/env';
 import { LockWall } from '../billing/lock-wall';
 import { AlertBar } from './alert-bar';
+import { Announcement } from './announcement';
 import { SupportButton, SupportLink } from './support';
 import { Bell } from './bell';
 import { inAgency } from '@/lib/membership';
 import { schema } from '@koeda/db';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Membership } from '@/lib/membership';
 import { LangSwitch } from '../auth/lang-switch';
 import { SignOutButton } from '../auth/sign-out';
 import { NavLink } from './nav-link';
 import { NotificationBanner } from './notification-banner';
 import { ReminderAlerts } from '../orders/reminders';
+import { BackLink } from './back';
 import { LiveUpdates } from './live';
 
 const initials = (name: string) =>
@@ -61,12 +63,14 @@ export async function AppShell({ membership, userName, children }: { membership:
   const tb = await getTranslations('billing');
   const { agency, member } = membership;
   const sub = await shellSubscription(membership);
-  const maintenance = await currentMaintenance();
+  const maintenance = (await currentMaintenance('backoffice')) ?? (await currentMaintenance('payments'));
   const tsup = await getTranslations('support');
-  const [unread, notifs, orderSound] = await inAgency(agency.id, member.userId, async (tx) => [
-    (await tx.select({ id: schema.supportConversations.id }).from(schema.supportConversations).where(eq(schema.supportConversations.unreadByAgency, true))).length,
+  const [unread, notifs, orderSound, waiting] = await inAgency(agency.id, member.userId, async (tx) => [
+    (await tx.select({ id: schema.supportConversations.id }).from(schema.supportConversations).where(and(eq(schema.supportConversations.unreadByAgency, true), isNull(schema.supportConversations.partnerId), isNull(schema.supportConversations.driverId)))).length,
     (await tx.select({ id: schema.notifications.id }).from(schema.notifications).where(and(eq(schema.notifications.userId, member.userId), isNull(schema.notifications.readAt)))).length,
     (await tx.select({ prefs: schema.notificationPrefs.prefs }).from(schema.notificationPrefs).where(eq(schema.notificationPrefs.userId, member.userId)))[0]?.prefs.partner_order?.sound !== false,
+    // Pastille rouge du Pipeline (A-12) : commandes « En attente », recalculée à chaque événement en direct.
+    (await tx.select({ n: sql<number>`count(*)::int` }).from(schema.orders).where(and(eq(schema.orders.agencyId, agency.id), eq(schema.orders.status, 'pending'))))[0]?.n ?? 0,
   ] as const);
   const tops = await getTranslations('ops');
   const locale = (await getLocale()) === 'en' ? 'en' : 'fr';
@@ -79,7 +83,7 @@ export async function AppShell({ membership, userName, children }: { membership:
       title: tn('orders'),
       items: [
         <NavLink key="home" href="/" icon={DashboardSquare01Icon} label={t('dashboard')} />,
-        can(actor, 'orders.view') && <NavLink key="pipeline" href="/orders" icon={KanbanIcon} label={tp('menu')} exact />,
+        can(actor, 'orders.view') && <NavLink key="pipeline" href="/orders" icon={KanbanIcon} label={tp('menu')} exact badge={waiting} />,
         can(actor, 'orders.archives') && <NavLink key="archives" href="/orders/archives" icon={Archive02Icon} label={ta('menu')} />,
       ].filter(Boolean),
     },
@@ -165,6 +169,7 @@ export async function AppShell({ membership, userName, children }: { membership:
         {maintenance && <AlertBar icon={Alert02Icon} tone="danger" title={tops('maintenance')} text={maintenance.message[locale]} />}
         {member.isOwner && <SubscriptionBar sub={sub} />}
         <NotificationBanner vapidKey={env().VAPID_PUBLIC_KEY ?? null} />
+        <Announcement />
         {can(actor, 'orders.view') && <ReminderAlerts />}
         {can(actor, 'orders.view') && <LiveUpdates userId={member.userId} orderSound={orderSound} />}
         <main className="page">
@@ -178,7 +183,10 @@ export async function AppShell({ membership, userName, children }: { membership:
           ) : sub.prices ? (
             <LockWall plan={sub.state.plan} trial={sub.trial} prices={sub.prices} currency={sub.currency} isOwner={member.isOwner}>{children}</LockWall>
           ) : (
-            children
+            <>
+              <BackLink />
+              {children}
+            </>
           )}
         </main>
       </div>

@@ -30,7 +30,7 @@ export function QuestionsForm({ questions }: { questions: QuestionView[] }) {
     setLoading(true);
     setFailed(null);
     const err = await postJson('/api/onboarding/answers', { answers });
-    if (!err) return router.replace('/onboarding/partners');
+    if (!err) return router.replace('/onboarding/drivers');
     setFailed(err.code === 'network' ? t('errors.network') : t('errors.generic'));
     setLoading(false);
   }

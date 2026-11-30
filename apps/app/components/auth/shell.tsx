@@ -1,4 +1,4 @@
-import { Tick02Icon } from '@hugeicons/core-free-icons';
+import { Tick02Icon, WarehouseIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { lockup, mapCity } from '@koeda/ui/illustrations';
 import { getTranslations } from 'next-intl/server';
@@ -6,12 +6,15 @@ import type { ReactNode } from 'react';
 import { Svg } from '../svg';
 import { LangSwitch } from './lang-switch';
 
-/** Écran partagé des maquettes A-01 à A-05 : formulaire à gauche, illustration à droite (masquée sur mobile). */
-export async function AuthShell({ art, children }: { art?: 'login' | 'signup' | 'partner'; children: ReactNode }) {
+/**
+ * Écran partagé des maquettes A-01 à A-05 et P-01 : formulaire à gauche, illustration à droite (masquée sur mobile).
+ * `dots` : une seule colonne sur fond pointillé (P-02).
+ */
+export async function AuthShell({ art, dots, children }: { art?: 'login' | 'signup' | 'partner'; dots?: boolean; children: ReactNode }) {
   const t = await getTranslations();
   return (
     <main className={`auth${art ? '' : ' single'}`}>
-      <div className="auth-form">
+      <div className={`auth-form${dots ? ' pat-dots' : ''}`}>
         <div className="auth-top">
           <Svg art={lockup} role="img" aria-label="Koeda" style={{ height: 22, width: 'auto', color: 'var(--text)' }} />
           <LangSwitch />
@@ -66,20 +69,25 @@ export async function AuthShell({ art, children }: { art?: 'login' | 'signup' | 
                 <p>{t('partner.art.text')}</p>
                 <div className="stack">
                   <div className="float">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <b>{t('partner.art.card1')}</b>
-                      <span className="pill" style={{ background: 'var(--success-soft)', color: 'var(--success-text)' }}>{t('partner.art.card1Status')}</span>
+                      <span className="st liv">{t('partner.art.card1Status')}</span>
                     </div>
                     <div className="muted num">{t('partner.art.card1Line')}</div>
                   </div>
                   <div className="float">
-                    <span className="help" style={{ fontWeight: 500 }}>{t('partner.art.card2Label')}</span>
-                    <div className="num" style={{ fontSize: 24, fontWeight: 600, marginTop: 4, lineHeight: '30px' }}>{t('partner.art.card2Value')}</div>
+                    <span className="cap">{t('partner.art.card2Label')}</span>
+                    <div className="num" style={{ fontSize: 24, fontWeight: 600, marginTop: 4 }}>{t('partner.art.card2Value')}</div>
                     <span className="muted" style={{ fontSize: 12 }}>{t('partner.art.card2Line')}</span>
                   </div>
                   <div className="float">
-                    <b>{t('partner.art.card3')}</b>
-                    <div className="muted num" style={{ fontSize: 12 }}>{t('partner.art.card3Line')}</div>
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                      <span className="avatar"><HugeiconsIcon icon={WarehouseIcon} className="ico ic-in" /></span>
+                      <div>
+                        <b>{t('partner.art.card3')}</b>
+                        <div className="muted num" style={{ fontSize: 12 }}>{t('partner.art.card3Line')}</div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </>

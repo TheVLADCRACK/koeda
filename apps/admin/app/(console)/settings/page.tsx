@@ -1,56 +1,75 @@
-import { DURATIONS, PLANS, TRIAL_DAYS } from '@koeda/core';
+import { callingCode, DURATIONS, PLANS, TRIAL_DAYS } from '@koeda/core';
 import { schema } from '@koeda/db';
-import { asc, desc } from 'drizzle-orm';
-import { AdminRow } from '@/components/admin-actions';
+import { asc, desc, eq } from 'drizzle-orm';
 import { PriceCell } from '@/components/ops-actions';
 import { getDb } from '@/lib/db';
 import { date } from '@/lib/format';
 import { requireAdmin } from '@/lib/guard';
 
-/** C-24 (tarifs) et C-28 (administrateurs). */
-export default async function Settings() {
+const PLAN = { essentiel: 'Essentiel', pro: 'Pro', business: 'Business' } as const;
+const country = (c: string) => new Intl.DisplayNames(['fr'], { type: 'region' }).of(c) ?? c;
+const today = () => new Date().toISOString().slice(0, 10);
+
+/** C-24 : prix mensuels par zone monétaire (un prix par devise, appliqué à chaque pays de la zone), règles, historique. */
+export default async function Prices() {
   const admin = await requireAdmin();
   const { db } = getDb();
   const pp = schema.planPrices;
   const history = await db.select().from(pp).orderBy(desc(pp.validFrom), asc(pp.currencyCode), asc(pp.plan));
-  const current = (plan: string, cur: string) => history.find((h) => h.plan === plan && h.currencyCode === cur && h.validFrom <= new Date().toISOString().slice(0, 10))?.monthly ?? 0;
-  const admins = await db.select({ id: schema.adminUser.id, name: schema.adminUser.name, email: schema.adminUser.email, role: schema.adminUser.role, createdAt: schema.adminUser.createdAt }).from(schema.adminUser).orderBy(asc(schema.adminUser.name));
+  const current = (plan: string, cur: string) => history.find((h) => h.plan === plan && h.currencyCode === cur && h.validFrom <= today())?.monthly ?? 0;
+  const zones = await db.select({ code: schema.countries.code, currency: schema.countries.currencyCode }).from(schema.countries).where(eq(schema.countries.currencyCode, 'XAF'));
+  const uemoa = await db.select({ code: schema.countries.code }).from(schema.countries).where(eq(schema.countries.currencyCode, 'XOF'));
+  const changes = await db.select().from(schema.adminAudit).where(eq(schema.adminAudit.kind, 'price.changed')).orderBy(desc(schema.adminAudit.createdAt)).limit(20);
   const isSuper = admin.role === 'super_admin';
+  const rows = [
+    ...zones.map((z) => ({ code: z.code, cur: 'XAF' as const })),
+    ...uemoa.map((z) => ({ code: z.code, cur: 'XOF' as const })),
+  ].sort((a, b) => country(a.code).localeCompare(country(b.code), 'fr'));
   return (
     <>
-      <div className="pgh">
-        <div>
-          <div className="crumb">Plateforme</div>
-          <h1>Réglages</h1>
-        </div>
+      <div className="sec">
+        <h3>Prix mensuels par pays</h3>
+        <div className="sd">Un changement ne s&apos;applique qu&apos;aux nouveaux paiements. Un abonnement en cours garde son prix. Le prix est fixé par devise : il vaut pour tous les pays de la zone (CEMAC en XAF, UEMOA en XOF) ; ailleurs, carte KPay en XAF.</div>
+        <table className="tbl num">
+          <thead><tr><th>Pays</th><th className="hm">Devise</th>{PLANS.map((p) => <th key={p} className="r">{PLAN[p]}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.code}>
+                <td><span className="cc">{r.code}</span> {country(r.code)} <span className="muted num" style={{ fontSize: 12 }}>+{callingCode(r.code)}</span></td>
+                <td className="hm">{r.cur}</td>
+                {PLANS.map((p) => (
+                  <td key={p} className="r">{rows.findIndex((x) => x.cur === r.cur) === i ? <PriceCell plan={p} currency={r.cur} value={current(p, r.cur)} canWrite={isSuper} /> : <span className="num muted">{current(p, r.cur).toLocaleString('fr')}</span>}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-      <div className="stack-16">
-        <section className="card" style={{ overflowX: 'auto' }}>
-          <div className="card-h" style={{ display: 'block' }}>
-            <h2>Prix mensuels</h2>
-            <p className="muted" style={{ fontSize: 13 }}>Un changement ne s&apos;applique qu&apos;aux nouveaux paiements. Un abonnement en cours garde son prix. Hors zone FCFA : carte KPay, conversion faite par KPay.</p>
-          </div>
+      <div className="sec">
+        <h3>Règles</h3>
+        <div className="sd">Valeurs fixées dans le code (packages/core) ; les variables d&apos;environnement ne servent que de valeurs de départ.</div>
+        <div className="rowx"><div className="grow">Remise du paiement annuel</div><div className="input num" style={{ width: 120 }}>20 %</div></div>
+        <div className="rowx"><div className="grow">Durées proposées</div><div className="reasons" style={{ margin: 0 }}>{DURATIONS.map((d) => <span key={d} className="on3">{d} mois</span>)}</div></div>
+        <div className="rowx"><div className="grow">Durée de l&apos;essai</div><div className="input num" style={{ width: 120 }}>{TRIAL_DAYS} jours</div></div>
+        <div className="rowx"><div className="grow">Délai de grâce avant blocage</div><div className="input num" style={{ width: 120 }}>7 jours</div></div>
+        <div className="rowx"><div className="grow">Frais de paiement répercutés à l&apos;agence</div><div className="input num" style={{ width: 120 }}>0 %</div></div>
+      </div>
+      <div className="sec">
+        <h3>Historique</h3>
+        <div className="sd">Lu dans le journal des actions.</div>
+        {changes.length ? (
           <table className="tbl num">
-            <thead><tr><th>Zone</th><th>Devise</th>{PLANS.map((p) => <th key={p} className="r">{{ essentiel: 'Essentiel', pro: 'Pro', business: 'Business' }[p]}</th>)}</tr></thead>
+            <thead><tr><th>Date</th><th>Changement</th><th className="hm">Par</th></tr></thead>
             <tbody>
-              {(['XAF', 'XOF'] as const).map((c) => (
-                <tr key={c}>
-                  <td>{c === 'XAF' ? 'CEMAC (et carte ailleurs)' : 'UEMOA'}</td>
-                  <td>{c}</td>
-                  {PLANS.map((p) => <td key={p} className="r"><PriceCell plan={p} currency={c} value={current(p, c)} canWrite={isSuper} /></td>)}
-                </tr>
-              ))}
+              {changes.map((c) => {
+                const d = c.data as { plan?: keyof typeof PLAN; currency?: string; monthly?: number };
+                return <tr key={c.id}><td>{date(c.createdAt, { day: 'numeric', month: 'short' })}</td><td>{d.plan ? PLAN[d.plan] : '—'} · {d.currency} : {d.monthly?.toLocaleString('fr')}</td><td className="hm">{c.actorName}</td></tr>;
+              })}
             </tbody>
           </table>
-          <p className="muted card-b" style={{ fontSize: 13 }}>Remise du paiement annuel 20 % · durées {DURATIONS.join(', ')} mois · essai {TRIAL_DAYS} jours · grâce 7 jours avant blocage.</p>
-        </section>
-        <section className="card">
-          <div className="card-h" style={{ display: 'block' }}>
-            <h2>Administrateurs</h2>
-            <p className="muted" style={{ fontSize: 13 }}>Super admin : tout. Support : lecture seule et réponses au support. Ajout d&apos;un administrateur : <code>npm run admin:create</code> (l&apos;invitation par e-mail arrive avec l&apos;envoi d&apos;e-mails).</p>
-          </div>
-          {admins.map((a) => <AdminRow key={a.id} admin={{ ...a, since: date(a.createdAt) }} self={a.id === admin.id} canWrite={isSuper} />)}
-        </section>
+        ) : (
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>Prix de lancement, aucun changement depuis.</p>
+        )}
       </div>
     </>
   );

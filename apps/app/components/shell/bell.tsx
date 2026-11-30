@@ -9,7 +9,7 @@ import { api } from '../team/api';
 type Item = { id: string; kind: string; data: Record<string, string | number>; link: string; read: boolean; at: string };
 
 /** Centre de notifications (A-36) : cloche avec non-lues, groupes par jour, croix ou balayage, corbeille rouge. */
-export function Bell({ unread }: { unread: number }) {
+export function Bell({ unread, base = '/api/notifications' }: { unread: number; base?: string }) {
   const t = useTranslations('notifCenter');
   const tn = useTranslations('notif');
   const locale = useLocale();
@@ -22,11 +22,11 @@ export function Bell({ unread }: { unread: number }) {
   async function show() {
     setOpen(true);
     setNow(Date.now());
-    const r = await api<{ items: Item[] }>('/api/notifications', 'GET');
+    const r = await api<{ items: Item[] }>(base, 'GET');
     if (r.ok) setItems(r.data.items);
     if (count) {
       setCount(0);
-      void api('/api/notifications/read', 'POST', {});
+      void api(`${base}/read`, 'POST', {});
     }
   }
   useEffect(() => {
@@ -50,7 +50,7 @@ export function Bell({ unread }: { unread: number }) {
 
   const remove = (id?: string) => {
     setItems((list) => (id ? (list ?? []).filter((x) => x.id !== id) : []));
-    void api(`/api/notifications${id ? `/${id}` : ''}`, 'DELETE');
+    void api(`${base}${id ? `/${id}` : ''}`, 'DELETE');
   };
   const day = (iso: string) => {
     const d = new Date(iso);

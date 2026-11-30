@@ -17,7 +17,7 @@ export async function reply(conversationId: string, body: string, requestId: str
   const v = z.object({ id: z.uuid(), body: z.string().trim().min(1).max(4000), rid: z.uuid() }).safeParse({ id: conversationId, body, rid: requestId });
   if (!v.success) return { ok: false, error: 'Message vide ou trop long.' };
   await getDb().db.transaction(async (tx) => {
-    const [conv] = await tx.select({ agencyId: c_.agencyId, createdBy: c_.createdBy }).from(c_).where(eq(c_.id, v.data.id)).for('update');
+    const [conv] = await tx.select({ agencyId: c_.agencyId, createdBy: c_.createdBy, partnerId: c_.partnerId }).from(c_).where(eq(c_.id, v.data.id)).for('update');
     if (!conv) return;
     const m = schema.supportMessages;
     const [dup] = await tx.select({ id: m.id }).from(m).where(eq(m.clientRequestId, v.data.rid));
@@ -28,7 +28,7 @@ export async function reply(conversationId: string, body: string, requestId: str
     // Centre de notifications de l'auteur de la conversation (CDC § 8.11 : réponse du support, interne).
     if (conv.createdBy) {
       const excerpt = v.data.body.length > 80 ? `${v.data.body.slice(0, 80)}…` : v.data.body;
-      await tx.insert(schema.notifications).values({ id: uuidv7(), agencyId: conv.agencyId, userId: conv.createdBy, kind: 'support_reply', data: { excerpt }, link: '/?support=1' });
+      await tx.insert(schema.notifications).values({ id: uuidv7(), agencyId: conv.agencyId, userId: conv.createdBy, kind: 'support_reply', data: { excerpt }, link: conv.partnerId ? '/p?support=1' : '/?support=1' });
     }
     // Même canal que le back-office (apps/app/lib/realtime.ts) : l'écran de l'agence se met à jour seul.
     await tx.execute(sql`select pg_notify('koeda_events', ${JSON.stringify({ agencyId: conv.agencyId, kind: 'support', event: 'reply', actor: null })})`);
@@ -96,5 +96,25 @@ export async function deleteReply(id: string): Promise<Result> {
   if (!z.uuid().safeParse(id).success) return { ok: false, error: 'Réponse introuvable.' };
   await getDb().db.delete(schema.savedReplies).where(eq(schema.savedReplies.id, id));
   revalidatePath('/support/faq');
+  return { ok: true };
+}
+
+/** « Écrire à l'agence » (C-09) : nouvelle conversation de l'équipe de l'agence, ouverte par Koeda ; rejouable. */
+export async function startConversation(agencyId: string, body: string, requestId: string): Promise<Result> {
+  const admin = await requireAdmin();
+  const v = z.object({ id: z.uuid(), body: z.string().trim().min(1).max(4000), rid: z.uuid() }).safeParse({ id: agencyId, body, rid: requestId });
+  if (!v.success) return { ok: false, error: 'Message vide ou trop long.' };
+  await getDb().db.transaction(async (tx) => {
+    const m = schema.supportMessages;
+    const [dup] = await tx.select({ id: m.id }).from(m).where(eq(m.clientRequestId, v.data.rid));
+    if (dup) return;
+    const now = new Date();
+    const conv = uuidv7();
+    await tx.insert(c_).values({ id: conv, agencyId: v.data.id, subject: v.data.body.slice(0, 120), status: 'waiting', unreadByAgency: true, lastMessageAt: now });
+    await tx.insert(m).values({ id: uuidv7(), agencyId: v.data.id, conversationId: conv, author: 'koeda', authorName: admin.name.split(' ')[0]!, body: v.data.body, clientRequestId: v.data.rid, createdAt: now });
+    await audit(admin, 'support.started', v.data.id, {}, tx);
+    await tx.execute(sql`select pg_notify('koeda_events', ${JSON.stringify({ agencyId: v.data.id, kind: 'support', event: 'reply', actor: null })})`);
+  });
+  revalidatePath(`/agencies/${v.data.id}`);
   return { ok: true };
 }

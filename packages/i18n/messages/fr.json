@@ -1,5 +1,6 @@
 {
   "common": {
+    "back": "Retour",
     "language": "Langue",
     "terms": "Conditions",
     "privacy": "Confidentialité",
@@ -16,7 +17,8 @@
     "signOutText": "Vous devrez vous reconnecter pour revenir.",
     "cancel": "Annuler",
     "copied": "Copié",
-    "copyHint": "Cliquer pour copier"
+    "copyHint": "Cliquer pour copier",
+    "later": "Plus tard"
   },
   "fields": {
     "firstName": "Prénom",
@@ -150,7 +152,8 @@
       "questions": "Quelques questions",
       "notifications": "Notifications",
       "partners": "Vos partenaires",
-      "first-order": "Première commande"
+      "first-order": "Première commande",
+      "drivers": "Vos livreurs"
     },
     "continue": "Continuer",
     "later": "Plus tard",
@@ -165,10 +168,10 @@
     "timezoneHelp": "Votre pays a plusieurs fuseaux : il règle l'archivage, le relevé du soir et les créneaux.",
     "agencyTip": "Le saviez-vous ?",
     "agencyTipText": "Vos partenaires reçoivent chaque soir un relevé à votre nom, prêt à partager sur WhatsApp.",
-    "questionsTitle": "Quelques questions rapides",
-    "questionsSubtitle": "Elles nous aident à adapter Koeda aux agences comme la vôtre.",
+    "questionsTitle": "Parlez-nous de votre activité",
+    "questionsSubtitle": "Cinq questions rapides, une réponse par question.",
     "questionRequired": "Répondez à cette question pour continuer.",
-    "questionsTip": "Vos réponses restent privées : elles servent seulement à améliorer Koeda.",
+    "questionsTip": "Vos réponses nous aident à améliorer Koeda pour les agences comme la vôtre. Elles restent confidentielles.",
     "notifTitle": "Ne ratez aucune commande",
     "notifSubtitle": "Autorisez les notifications : nouvelles commandes des partenaires, rappels, relevé du soir.",
     "notifSample": "Nouvelle commande · Kanga Shop",
@@ -187,7 +190,29 @@
     "firstOrderSubtitle": "Nous avons mis un exemple. Remplacez-le par un vrai message si vous en avez un.",
     "firstOrderTip": "Copiez un bon de commande reçu sur WhatsApp et collez-le : Koeda remplit la fiche tout seul.",
     "firstOrderExample": "Nombre de commande : 1\nProduit : Powerbank\nMontant total : 13 900 FCFA\nHeure de livraison :\nLieu de livraison : jouvence\nTéléphone : {phone}",
-    "firstOrderNoPartner": "Ajoutez un partenaire à l'étape précédente pour créer une commande, ou passez cette étape."
+    "firstOrderNoPartner": "Ajoutez un partenaire à l'étape précédente pour créer une commande, ou passez cette étape.",
+    "driversTitle": "Ajoutez vos livreurs",
+    "driversSubtitle": "Chaque livreur reçoit un code à 6 chiffres pour se connecter à l'application.",
+    "driversTip": "Le livreur installe l'application, saisit son numéro et le code. Ni mot de passe, ni SMS.",
+    "driverName": "Nom du livreur",
+    "driverNamePh": "Ex. Serge Tchouta",
+    "addDriver": "Ajouter ce livreur",
+    "back": "Retour",
+    "stepOptional": "Étape {n} sur {total} · facultative",
+    "stepQuestions": "Étape {n} sur {total} · 30 secondes",
+    "payoutOperator": "Reversement : opérateur",
+    "payoutNumber": "Numéro de reversement",
+    "toCheck": "à vérifier",
+    "toFill": "à saisir",
+    "pfProduct": "Produit",
+    "pfAmount": "Montant à collecter",
+    "pfPlace": "Lieu",
+    "pfPhone": "Téléphone du client",
+    "pfPartner": "Partenaire",
+    "pfFee": "Frais de livraison",
+    "createOrder": "Créer la commande",
+    "firstOrderFeeMissing": "Saisissez les frais de livraison.",
+    "firstOrderCheck": "Vérifiez les champs à vérifier ou à saisir."
   },
   "notifications": {
     "enable": "Activer",
@@ -1669,11 +1694,12 @@
       "orange": "Orange Money",
       "mtn": "MTN Mobile Money",
       "card": "Carte bancaire",
+      "checkout": "Mobile Money ou carte",
       "phone": "Numéro Mobile Money",
       "back": "Retour",
       "next": "Continuer",
       "payBtn": "Payer {amount}",
-      "secure": "Paiement sécurisé par KPay.",
+      "secure": "Paiement sécurisé.",
       "waiting": "Validez le paiement sur votre téléphone",
       "waitingHelp": "Si la demande n'arrive pas, ouvrez le menu de votre Mobile Money pour valider.",
       "success": "Abonnement {plan} actif jusqu'au {date}.",
@@ -1685,7 +1711,8 @@
       "upgradeNote": "Formule supérieure : immédiate, vos jours restants sont convertis au prorata.",
       "downgradeNote": "La nouvelle formule prendra effet à votre échéance du {date}.",
       "redirect": "Ouverture de la page de paiement sécurisée…",
-      "cardNote": "Paiement sur la page sécurisée KPay ; la conversion de devise est automatique."
+      "cardNote": "Paiement sur une page sécurisée ; la conversion de devise est automatique.",
+      "checkoutNote": "Vous choisirez votre opérateur ou votre carte sur la page de paiement sécurisée."
     },
     "banner": {
       "soon": "Votre abonnement se termine dans {n, plural, one {# jour} other {# jours}}",
@@ -1722,7 +1749,7 @@
       "billed": "Facturé à {agency}, {city}",
       "line": "Koeda {plan} · {months, plural, one {# mois} other {# mois}}",
       "until": "Abonnement payé jusqu'au {date}",
-      "method": "Moyen de paiement : {method} · Référence KPay : {reference}",
+      "method": "Moyen de paiement : {method} · Référence : {reference}",
       "amount": "Montant",
       "total": "Total payé",
       "file": "facture",
@@ -1730,7 +1757,7 @@
     },
     "return": {
       "title": "Retour du paiement",
-      "text": "Nous vérifions le paiement auprès de KPay…"
+      "text": "Nous vérifions le paiement…"
     }
   },
   "partner": {
@@ -1795,12 +1822,13 @@
       "sentByYou": "envoyée par vous à {time}",
       "empty": "Aucune commande ici",
       "emptyHelp": "Envoyez votre première commande à {agency}.",
-      "failures": "Échecs du jour"
+      "failures": "Échecs du jour",
+      "all": "Toutes"
     },
     "detail": {
       "createdByYou": "Créée depuis votre espace",
       "created": "Créée par l'agence",
-      "received": "Livreur affecté",
+      "received": "Reçue par l'agence",
       "k": {
         "launched": "En route avec {driver}",
         "delivered": "Livrée",
@@ -1813,7 +1841,10 @@
       "net": "Net pour vous",
       "feeLater": "Visibles quand la commande sera terminée",
       "driver": "Livreur",
-      "callAgency": "Appeler l'agence"
+      "callAgency": "Appeler l'agence",
+      "customer": "client {phone}",
+      "close": "Fermer",
+      "feeShort": "Frais"
     },
     "report": {
       "title": "Signaler un problème",
@@ -1828,7 +1859,9 @@
         "fee": "Frais incorrects",
         "other": "Autre"
       },
-      "explain": "Expliquez"
+      "explain": "Expliquez",
+      "failedOn": "échec du {date}",
+      "deliveredOn": "livrée le {date}"
     },
     "new": {
       "subtitle": "Elle arrive tout de suite chez {agency}, avec un son.",
@@ -1840,7 +1873,7 @@
       "place": "Lieu de livraison",
       "hour": "Heure souhaitée (facultatif)",
       "asap": "Dès que possible",
-      "other": "Autre heure…",
+      "other": "Autre…",
       "before": "Avant {h} h",
       "note": "Note pour le livreur (facultatif)",
       "summary": "Récapitulatif",
@@ -1851,7 +1884,13 @@
       "stockLow": "Il reste {n} {name} au dépôt. Réduisez la quantité ou prévenez l'agence.",
       "unavailable": "L'agence ne peut pas recevoir de commande pour le moment.",
       "invalid": "Vérifiez les champs signalés.",
-      "closed": "Hors des heures de livraison : votre commande sera traitée demain matin."
+      "closed": "Hors des heures de livraison : votre commande sera traitée demain matin.",
+      "hourLabel": "Heure souhaitée",
+      "noteLabel": "Note pour le livreur",
+      "optional": "(facultatif)",
+      "evening": "Ce soir",
+      "toCollect": "À collecter",
+      "agency": "Agence"
     },
     "money": {
       "file": "releve",
@@ -1898,7 +1937,16 @@
       "noTransfers": "Aucun reversement pour l'instant.",
       "payoutNumber": "Numéro de reversement",
       "noPayout": "Aucun numéro enregistré.",
-      "changePayout": "Pour le changer, contactez {agency}."
+      "changePayout": "Pour le changer, contactez {agency}.",
+      "paidOut": "Déjà reversé",
+      "lastPayouts": "Derniers reversements",
+      "copy": "Copier",
+      "paidOn": "Reversé le {date} à {time} · {method}",
+      "pickLine": "Touchez le numéro de la commande à signaler : sa fiche s'ouvre avec « Signaler un problème ».",
+      "pdfFull": "Télécharger le PDF",
+      "reversed": "Reversé",
+      "reportLine": "Signaler une ligne",
+      "page": "Page 1 / 1"
     },
     "stock": {
       "stable": "stable",
@@ -1922,7 +1970,17 @@
       "low": "Stock bas",
       "receipts": "Bons de réception",
       "receiptLine": "n° {n} · {items} articles reçus par {by}",
-      "noReceipts": "Aucun bon de réception."
+      "noReceipts": "Aucun bon de réception.",
+      "subMonth": "{now} · comparé à {prev}",
+      "subYear": "{now} · comparé à {prev}",
+      "subWeek": "Semaine du {now} · comparée à la précédente",
+      "receiptHead": "n° {n} · {date}",
+      "receiptSub": "{items} articles reçus par {by}",
+      "receiptFile": "bon-de-reception",
+      "receiptTitle": "Bon de réception n° {n} · {date}",
+      "receivedBy": "Reçu par {by}",
+      "qty": "Quantité",
+      "signatureBefore": "Généré avec"
     },
     "join": {
       "from": "Invitation de {agency}",
@@ -1961,8 +2019,8 @@
       "title": "Vos colis, votre argent, en direct.",
       "text": "Plus besoin d'appeler l'agence pour savoir où en est une livraison.",
       "card1": "Powerbank × 1 · Jouvence",
-      "card1Status": "Livrée",
-      "card1Line": "12 h 40 · 13 900 F collectés",
+      "card1Status": "Livrée 12 h 40",
+      "card1Line": "13 900 F collectés par MTJ Livraison",
       "card2Label": "À recevoir ce soir",
       "card2Value": "135 500 F",
       "card2Line": "Relevé du jour mis à jour en direct",
@@ -2033,6 +2091,14 @@
     "order_created": {
       "title": "Nouvelle commande {number} · {partner}",
       "text": "{items} · {place}"
+    },
+    "partner_delivered": {
+      "title": "Commande livrée · {number}",
+      "text": "{place}"
+    },
+    "partner_failed": {
+      "title": "Commande en échec · {number}",
+      "text": "{place} · motif dans le détail de la commande"
     }
   },
   "notifCenter": {

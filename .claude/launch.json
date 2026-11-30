@@ -43,6 +43,17 @@
         "@koeda/driver"
       ],
       "port": 5173
+    },
+    {
+      "name": "site",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "-w",
+        "@koeda/site"
+      ],
+      "port": 3002
     }
   ]
 }

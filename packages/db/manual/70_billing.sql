@@ -11,7 +11,7 @@ GRANT SELECT ON ref.plan_prices TO koeda_app, koeda_worker;
 GRANT SELECT, INSERT, UPDATE ON app.subscriptions, app.invoice_counters TO koeda_app;
 GRANT SELECT, INSERT ON app.subscription_events, app.invoices, app.referral_codes TO koeda_app;
 GRANT SELECT, INSERT ON app.subscription_payments, app.referrals TO koeda_app;
-GRANT UPDATE (status, kpay_id, kpay_reference, failure, checked_at, confirmed_at) ON app.subscription_payments TO koeda_app;
+GRANT UPDATE (status, provider, kpay_id, kpay_reference, failure, checked_at, confirmed_at) ON app.subscription_payments TO koeda_app;
 GRANT UPDATE (days_earned, rewarded_at) ON app.referrals TO koeda_app;
 
 DO $$
@@ -62,3 +62,10 @@ BEGIN
     EXECUTE format('CREATE TRIGGER %I BEFORE UPDATE OR DELETE ON app.%I FOR EACH ROW EXECUTE FUNCTION app.refuse_change()', t || '_append_only', t);
   END LOOP;
 END $$;
+
+-- Aiguillage KPay / SasPay (décision du 30/11) : une seule ligne ; l'application ne pose que la panne KPay,
+-- la console choisit le mode.
+INSERT INTO ops.payment_routing (id) VALUES (1) ON CONFLICT DO NOTHING;
+GRANT USAGE ON SCHEMA ops TO koeda_app;
+GRANT SELECT, UPDATE (kpay_down_until, kpay_down_reason) ON ops.payment_routing TO koeda_app;
+GRANT SELECT, UPDATE (mode, kpay_down_until, kpay_down_reason, updated_by, updated_at) ON ops.payment_routing TO koeda_admin_ops;

@@ -10,7 +10,7 @@ import { inAgency, type Agency } from '../membership';
 import { notifyAgency, subscribe } from '../realtime';
 import { checkStockItems, stockOnTransition, type StockCheck } from '../stock-moves';
 import { currencyDecimals } from '../network-data';
-import { membersWith, notify, pushTo } from '../notify';
+import { membersWith, notify, notifyPartnerClosed, pushTo } from '../notify';
 
 export const orders = new Hono<ApiEnv>();
 
@@ -289,6 +289,7 @@ orders.post('/orders/actions', async (c) => {
         })
         .where(eq(o.id, row.id));
       await stockOnTransition(ctx, row, row.status, to);
+      await notifyPartnerClosed(tx, agencyId, row.id, to);
       const kind = { launch: 'launched', deliver: 'delivered', fail: 'failed', cancel: 'cancelled', correct: 'corrected' }[d.action];
       ev(row.id, kind, row.status, to, { reasonId: d.reasonId ?? null, text: text || null });
     }

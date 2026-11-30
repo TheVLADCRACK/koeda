@@ -10,7 +10,7 @@ import { inAgency } from './membership';
 // Centre de notifications (CDC § 8.11.1) : une ligne par destinataire, texte traduit à l'affichage ;
 // Web Push seulement si l'utilisateur l'a activé (préférence « navigateur » d'A-47).
 
-export type NotificationKind = 'partner_order' | 'order_created' | 'cash_gap' | 'support_reply' | 'subscription_paid' | 'subscription_failed' | 'driver_conflict';
+export type NotificationKind = 'partner_order' | 'order_created' | 'partner_delivered' | 'partner_failed' | 'cash_gap' | 'support_reply' | 'subscription_paid' | 'subscription_failed' | 'driver_conflict';
 /** Ligne de préférence (A-47) d'un type de notification. */
 export const prefKey = (kind: string) => (kind.startsWith('subscription') ? 'subscription' : kind === 'order_created' ? 'partner_order' : kind);
 type Data = Record<string, string | number>;
@@ -66,4 +66,19 @@ export function pushTo(agencyId: string, actorId: string, userIds: string[], kin
     );
     if (gone.length) await inAgency(agencyId, actorId, (tx) => tx.delete(schema.pushSubscriptions).where(inArray(schema.pushSubscriptions.id, gone)));
   })().catch((error: unknown) => console.error(JSON.stringify({ level: 'error', message: 'push non envoyé', cause: String(error) })));
+}
+
+/** Espace partenaire (P-03, P-10) : commande livrée ou en échec → notification au compte du partenaire, dans la transaction. */
+export async function notifyPartnerClosed(tx: Tx, agencyId: string, orderId: string, to: string) {
+  if (to !== 'delivered' && to !== 'failed') return;
+  const o = schema.orders;
+  const [row] = await tx
+    .select({ partnerId: o.partnerId, number: o.number, place: o.place, amount: o.amountToCollect, prefix: schema.agencies.orderPrefix })
+    .from(o)
+    .innerJoin(schema.agencies, eq(schema.agencies.id, o.agencyId))
+    .where(and(eq(o.id, orderId), eq(o.agencyId, agencyId)));
+  if (!row) return;
+  const users = (await tx.select({ userId: schema.partnerLinks.userId }).from(schema.partnerLinks).where(and(eq(schema.partnerLinks.agencyId, agencyId), eq(schema.partnerLinks.partnerId, row.partnerId)))).map((x) => x.userId);
+  const number = `${row.prefix}-${String(row.number).padStart(5, '0')}`;
+  await notify(tx, agencyId, users, to === 'delivered' ? 'partner_delivered' : 'partner_failed', { number, place: row.place }, `/p/orders/${orderId}`);
 }

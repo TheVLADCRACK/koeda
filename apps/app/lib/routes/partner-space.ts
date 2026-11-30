@@ -1,6 +1,6 @@
 import { checkPhone, formatOrderNumber, localHour, matchPlace, parseAmount, PLAN_LIMITS, remainingSlots, subscriptionState, uuidv7 } from '@koeda/core';
 import { NO_AGENCY, schema } from '@koeda/db';
-import { and, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import { Hono, type Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
@@ -17,6 +17,7 @@ import { AGENCY_COOKIE, inPartner, partnerSpace } from '../partner';
 import { membersWith, notify, pushTo } from '../notify';
 import { notifyAgency, subscribe } from '../realtime';
 import { checkStockItems } from '../stock-moves';
+import { readSupport, supportBody, supportFaq, writeSupport } from './support';
 
 /** Côté agence : inviter un partenaire à son espace, retirer l'accès (droit « Modifier les partenaires »). */
 export const partnerAccess = new Hono<ApiEnv>();
@@ -234,6 +235,53 @@ partnerSpaceApi.post('/disputes', async (c) => {
 });
 
 /** Temps réel (SSE) : seulement les changements des commandes de CE partenaire, sans l'auteur. */
+/** Cloche de l'espace partenaire (P-03) : ses notifications seulement (RLS own_rows + portée partenaire). */
+partnerSpaceApi.get('/notifications', async (c) => {
+  const p = await partnerOf(c);
+  if ('error' in p) return p.error;
+  const n = schema.notifications;
+  const rows = await inPartner(p.ctx, p.session.user.id, (tx) =>
+    tx.select({ id: n.id, kind: n.kind, data: n.data, link: n.link, read: n.readAt, at: n.createdAt }).from(n).where(eq(n.userId, p.session.user.id)).orderBy(desc(n.createdAt)).limit(50),
+  );
+  return c.json({ items: rows.map((x) => ({ ...x, read: !!x.read, at: x.at.toISOString() })) });
+});
+
+/** Support (décision du 29/11) : le partenaire écrit à l'équipe Koeda ; sa conversation est rattachée à l'agence courante. */
+partnerSpaceApi.get('/support', async (c) => {
+  const p = await partnerOf(c);
+  if ('error' in p) return p.error;
+  const data = await inPartner(p.ctx, p.session.user.id, (tx) => readSupport(tx, { partnerId: p.ctx.partnerId, driverId: null }));
+  const lang = (p.session.user as { locale?: string }).locale === 'en' ? 'en' : 'fr';
+  return c.json({ ...data, faq: await supportFaq(lang) });
+});
+
+partnerSpaceApi.post('/support/messages', async (c) => {
+  const b = await parseBody(c, supportBody);
+  if ('error' in b) return b.error;
+  const p = await partnerOf(c);
+  if ('error' in p) return p.error;
+  await inPartner(p.ctx, p.session.user.id, (tx) => writeSupport(tx, p.ctx.agencyId, { partnerId: p.ctx.partnerId, driverId: null }, { ...b.data, name: p.session.user.name, userId: p.session.user.id }));
+  return c.json({ status: 'ok' }, 201);
+});
+
+partnerSpaceApi.post('/notifications/read', async (c) => {
+  const p = await partnerOf(c);
+  if ('error' in p) return p.error;
+  const n = schema.notifications;
+  await inPartner(p.ctx, p.session.user.id, (tx) => tx.update(n).set({ readAt: new Date() }).where(and(eq(n.userId, p.session.user.id), isNull(n.readAt))));
+  return c.json({ status: 'ok' });
+});
+
+partnerSpaceApi.delete('/notifications/:id?', async (c) => {
+  const p = await partnerOf(c);
+  if ('error' in p) return p.error;
+  const id = c.req.param('id');
+  if (id && !z.uuid().safeParse(id).success) return fail(c, 404, 'not_found', 'Notification introuvable.');
+  const n = schema.notifications;
+  await inPartner(p.ctx, p.session.user.id, (tx) => tx.delete(n).where(and(eq(n.userId, p.session.user.id), id ? eq(n.id, id) : undefined)));
+  return c.json({ status: 'ok' });
+});
+
 partnerSpaceApi.get('/events', async (c) => {
   const p = await partnerOf(c);
   if ('error' in p) return p.error;

@@ -2,6 +2,10 @@
 -- en plus des droits. Seule la purge à 90 jours du worker (lot 7) passera par une fonction dédiée.
 CREATE OR REPLACE FUNCTION app.refuse_change() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+  -- Seule exception : l'effacement d'une agence par le worker (admin.execute_deletion, manual/83_worker.sql).
+  IF current_setting('app.erasing', true) = 'on' AND session_user = 'koeda_worker' THEN
+    RETURN COALESCE(NEW, OLD);
+  END IF;
   RAISE EXCEPTION 'Table en ajout seulement : % refusé sur %', TG_OP, TG_TABLE_NAME;
 END $$;
 

@@ -1,0 +1,1 @@
+ALTER TABLE "app"."agencies" ADD COLUMN "onboarding_drivers_at" timestamp with time zone;

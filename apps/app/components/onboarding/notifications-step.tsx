@@ -7,6 +7,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { askNotificationPermission, getSoundPref, setSoundPref } from '@/lib/notifications';
 import { Banner, Checkbox } from '../form/fields';
 import { postJson } from './post';
+import { OnboardingBack } from './back';
 
 const noop = () => () => {};
 
@@ -54,6 +55,7 @@ export function NotificationsStep() {
         </div>
       </div>
       <div className="ob-foot">
+        <OnboardingBack href="/onboarding/first-order" />
         <button type="button" className="btn btn-ghost later" disabled={loading} onClick={() => finish(false)}>
           {t('onboarding.later')}
         </button>

@@ -76,7 +76,7 @@ export function LoginForm({ providers, turnstileSiteKey, partner }: { providers:
         </SubmitButton>
       </form>
       {partner ? (
-        <p className="legal" style={{ marginTop: 16 }}>{t('partner.login.noAccess')}</p>
+        <p className="legal" style={{ marginTop: 14 }}>{t('partner.login.noAccess')}</p>
       ) : (
       <p className="legal" style={{ marginTop: 16 }}>
         {t('login.noAccount')}{' '}

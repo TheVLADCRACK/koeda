@@ -59,17 +59,22 @@ export const subscriptionEvents = app.table(
   (t) => [index('subscription_events_agency').on(t.agencyId, t.createdAt), check('subscription_events_kind', sql`${t.kind} in ('trial_started', 'paid', 'days_offered')`)],
 );
 
-/** Paiement KPay : `id` sert d'externalId ; le statut ne vient que de KPay (webhook signé puis relecture). */
+/**
+ * Paiement d'abonnement : KPay en priorité, SasPay en relais (décision du 30/11). `id` sert de référence chez le prestataire ;
+ * le statut ne vient que du prestataire (webhook signé puis relecture). `kpay_id` et `kpay_reference` portent l'identifiant
+ * et la référence du prestataire retenu, quel qu'il soit.
+ */
 export const subscriptionPayments = app.table(
   'subscription_payments',
   {
     id: uuid('id').primaryKey(),
-    agencyId: agencyId(),
+    agencyId: uuid('agency_id').references(() => agencies.id, { onDelete: 'set null' }), // conservé après suppression de l'agence (DATABASE.md § 7)
     plan: plan('plan').notNull(),
     months: smallint('months').notNull(),
     amount: bigint('amount', { mode: 'number' }).notNull(),
     currencyCode: char('currency_code', { length: 3 }).notNull(),
-    method: text('method').$type<'orange' | 'mtn' | 'card'>().notNull(),
+    method: text('method').$type<'orange' | 'mtn' | 'card' | 'checkout'>().notNull(), // checkout : choisi sur la page du prestataire
+    provider: text('provider').$type<'kpay' | 'saspay'>().notNull().default('kpay'),
     phone: text('phone'),
     status: text('status').$type<'initiated' | 'pending' | 'succeeded' | 'failed' | 'cancelled'>().notNull().default('initiated'),
     kpayId: text('kpay_id'),
@@ -88,7 +93,8 @@ export const subscriptionPayments = app.table(
     check('subscription_payments_plan', planCheck(t.plan)),
     check('subscription_payments_months', sql`${t.months} in (1, 3, 6, 12)`),
     check('subscription_payments_amount', sql`${t.amount} > 0`),
-    check('subscription_payments_method', sql`${t.method} in ('orange', 'mtn', 'card')`),
+    check('subscription_payments_method', sql`${t.method} in ('orange', 'mtn', 'card', 'checkout')`),
+    check('subscription_payments_provider', sql`${t.provider} in ('kpay', 'saspay')`),
     check('subscription_payments_status', sql`${t.status} in ('initiated', 'pending', 'succeeded', 'failed', 'cancelled')`),
   ],
 );

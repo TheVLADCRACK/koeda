@@ -26,30 +26,41 @@ export default async function Referrals() {
         <div>
           <div className="crumb">Revenus</div>
           <h1>Parrainage</h1>
-          <p className="sub">Une agence invite une agence : {REFERRED_BONUS_DAYS} jours d&apos;essai en plus pour la filleule, {REFERRER_DAYS} jours pour la marraine au premier paiement.</p>
+          <div className="sub">Une agence invite une agence : {REFERRED_BONUS_DAYS} jours d&apos;essai en plus pour la filleule, {REFERRER_DAYS} jours pour la marraine au premier paiement</div>
         </div>
       </div>
       <div className="kpis">
-        <div className="kpi2"><div className="t">Inscriptions par parrainage</div><div className="v num">{tot?.signed ?? 0}</div><div className="d muted">{share} % des inscriptions</div></div>
-        <div className="kpi2"><div className="t">Filleules abonnées</div><div className="v num">{tot?.paid ?? 0}</div><div className="d muted">{tot?.signed ? Math.round((tot.paid / tot.signed) * 100) : 0} % de conversion</div></div>
-        <div className="kpi2"><div className="t">Jours offerts aux marraines</div><div className="v num">{tot?.days ?? 0}</div></div>
-        <div className="kpi2"><div className="t">Plafond par an et par agence</div><div className="v num">{REFERRAL_CAP_DAYS} j</div><div className="d muted">lien retenu 60 jours</div></div>
+        <div className="kpi2"><div className="t">Inscriptions par parrainage</div><div className="v num">{tot?.signed ?? 0}</div><div className="d muted num">{share} % des inscriptions</div></div>
+        <div className="kpi2"><div className="t">Filleules abonnées</div><div className="v num">{tot?.paid ?? 0}</div><div className="d up num">{tot?.signed ? Math.round((tot.paid / tot.signed) * 100) : 0} % de conversion</div></div>
+        <div className="kpi2"><div className="t">Jours offerts aux marraines</div><div className="v num">{tot?.days ?? 0}</div><div className="d muted num">{tot?.paid ?? 0} récompenses</div></div>
+        <div className="kpi2"><div className="t">Refusés (auto-parrainage)</div><div className="v num muted">—</div><div className="d muted num">pas encore comptés</div></div>
       </div>
-      <section className="card" style={{ overflowX: 'auto' }}>
-        <div className="card-h"><h2>Meilleures marraines</h2></div>
-        {top.length ? (
-          <table className="tbl num">
-            <thead><tr><th>Agence</th><th className="r">Inscrites</th><th className="r">Abonnées</th><th className="r">Jours gagnés</th></tr></thead>
-            <tbody>
-              {top.map((t) => (
-                <tr key={t.id}><td><Link href={`/agencies/${t.id}?tab=subscription`}><b>{t.name}</b></Link></td><td className="r">{t.signed}</td><td className="r">{t.paid}</td><td className="r">{t.days}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="muted card-b">Aucun parrainage pour l&apos;instant.</p>
-        )}
-      </section>
+      <div className="lgrid" style={{ marginTop: 16 }}>
+        <div className="card">
+          <div className="card-h"><h3>Meilleures marraines</h3></div>
+          {top.length ? (
+            <table className="tbl num">
+              <thead><tr><th>Agence</th><th className="r">Inscrites</th><th className="r">Abonnées</th><th className="r">Jours gagnés</th></tr></thead>
+              <tbody>
+                {top.map((t) => (
+                  <tr key={t.id}><td><Link href={`/agencies/${t.id}?tab=subscription`}>{t.name}</Link></td><td className="r">{t.signed}</td><td className="r">{t.paid}</td><td className="r">{t.days}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="muted" style={{ padding: '12px 16px', margin: 0 }}>Aucun parrainage pour l&apos;instant.</p>
+          )}
+        </div>
+        <div className="card">
+          <div className="card-h"><h3>Réglages</h3></div>
+          <div style={{ padding: '14px 16px' }}>
+            {[["Jours d'essai en plus pour la filleule", REFERRED_BONUS_DAYS], ['Jours gagnés par la marraine', REFERRER_DAYS], ['Plafond par an et par agence', REFERRAL_CAP_DAYS], ['Durée du lien retenu', 60]].map(([l, v]) => (
+              <div key={l} className="rowx"><div className="grow">{l}</div><div className="input num" style={{ width: 110 }}>{v} jours</div></div>
+            ))}
+            <p className="muted" style={{ fontSize: 12, margin: '10px 0 0' }}>Valeurs fixées dans le code ; un changement ne s&apos;applique qu&apos;aux nouveaux parrainages.</p>
+          </div>
+        </div>
+      </div>
     </>
   );
 }

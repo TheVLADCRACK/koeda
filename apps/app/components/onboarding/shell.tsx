@@ -6,8 +6,7 @@ import type { ReactNode } from 'react';
 import { LangSwitch } from '../auth/lang-switch';
 import { Svg } from '../svg';
 
-// L'étape « Vos livreurs » s'ajoute au lot 3 (code d'activation).
-const STEPS = ['agency', 'questions', 'partners', 'first-order', 'notifications'] as const;
+const STEPS = ['agency', 'questions', 'drivers', 'partners', 'first-order', 'notifications'] as const;
 export type Step = (typeof STEPS)[number];
 
 export async function OnboardingShell({ step, tip, children }: { step: Step; tip: ReactNode; children: ReactNode }) {
@@ -34,9 +33,9 @@ export async function OnboardingShell({ step, tip, children }: { step: Step; tip
               <i key={s} className={i < current ? 'done' : i === current ? 'on' : ''} />
             ))}
           </div>
-          <LangSwitch />
+          <LangSwitch short />
         </div>
-        <div className="ob-step">{t('step', { n: current + 1, total: STEPS.length })}</div>
+        <div className="ob-step">{t(step === 'questions' ? 'stepQuestions' : ['drivers', 'partners', 'first-order'].includes(step) ? 'stepOptional' : 'step', { n: current + 1, total: STEPS.length })}</div>
         {children}
       </main>
     </div>

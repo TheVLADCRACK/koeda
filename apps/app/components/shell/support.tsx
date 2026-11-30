@@ -27,7 +27,7 @@ function suggest(faq: Faq[], text: string) {
 }
 
 /** Support Koeda (A-37) : bouton toujours visible, chat avec l'équipe, FAQ pendant la frappe. */
-export function SupportButton({ unread }: { unread: number }) {
+export function SupportButton({ unread, base = '/api/support' }: { unread: number; base?: string }) {
   const t = useTranslations('support');
   const locale = useLocale();
   const [open, setOpen] = useState(false);
@@ -41,12 +41,12 @@ export function SupportButton({ unread }: { unread: number }) {
   const end = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
-    const r = await api<Data>('/api/support', 'GET');
+    const r = await api<Data>(base, 'GET');
     if (r.ok) {
       setData(r.data);
       setBadge(0);
     }
-  }, []);
+  }, [base]);
   useEffect(() => {
     const show = () => {
       setOpen(true);
@@ -72,7 +72,7 @@ export function SupportButton({ unread }: { unread: number }) {
   async function send() {
     if (!text.trim() || busy) return;
     setBusy(true);
-    const r = await api('/api/support/messages', 'POST', { body: text.trim(), clientRequestId: requestId.current });
+    const r = await api(`${base}/messages`, 'POST', { body: text.trim(), clientRequestId: requestId.current });
     setBusy(false);
     setError(!r.ok);
     if (!r.ok) return; // le texte reste dans le champ : une erreur ne vide jamais un formulaire

@@ -7,7 +7,7 @@ import { currentSession, publicAuthConfig } from '@/lib/auth-page';
 export default async function PartnerLoginPage() {
   if (await currentSession()) redirect('/');
   return (
-    <AuthShell art="partner">
+    <AuthShell dots>
       <LoginForm {...publicAuthConfig()} partner />
     </AuthShell>
   );

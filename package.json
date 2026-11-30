@@ -14,6 +14,7 @@
     "dev:app": "turbo run dev --filter=@koeda/app",
     "dev:admin": "turbo run dev --filter=@koeda/admin",
     "dev:driver": "turbo run dev --filter=@koeda/driver",
+    "dev:worker": "turbo run dev --filter=@koeda/worker",
     "admin:create": "node --env-file-if-exists=.env apps/admin/scripts/create-admin.ts",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
@@ -22,7 +23,9 @@
     "format": "prettier --write .",
     "db:up": "docker compose up -d --wait db",
     "db:generate": "npm run generate -w @koeda/db",
-    "db:migrate": "npm run migrate -w @koeda/db"
+    "db:migrate": "npm run migrate -w @koeda/db",
+    "dev:site": "turbo run dev --filter=@koeda/site",
+    "db:demo": "docker compose exec -T db psql -U postgres -d koeda -q -f - < packages/db/dev/demo.sql"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
@@ -32,5 +35,13 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.73.0",
     "vitest": "5.1.1"
+  },
+  "overrides": {
+    "@neondatabase/auth": {
+      "better-auth": "1.7.27",
+      "@better-auth/core": "1.7.27",
+      "@better-auth/oauth-provider": "1.7.27",
+      "zod": "4.6.7"
+    }
   }
 }

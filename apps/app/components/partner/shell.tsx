@@ -1,13 +1,21 @@
-import { Coins01Icon, KanbanIcon, Package02Icon, PackageAddIcon, SmartPhone01Icon } from '@hugeicons/core-free-icons';
+import { Alert02Icon, Coins01Icon, KanbanIcon, Package02Icon, PackageAddIcon, SmartPhone01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { lockup } from '@koeda/ui/illustrations';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { currentMaintenance } from '@/lib/ops';
+import { AlertBar } from '../shell/alert-bar';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { partnerSpace } from '@/lib/partner';
 import { LangSwitch } from '../auth/lang-switch';
 import { SignOutButton } from '../auth/sign-out';
+import { schema } from '@koeda/db';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { inPartner } from '@/lib/partner';
+import { Bell } from '../shell/bell';
 import { NavLink } from '../shell/nav-link';
+import { SupportButton } from '../shell/support';
+import { BackLink } from '../shell/back';
 import { Svg } from '../svg';
 import { AgencySwitch, PartnerLive } from './live';
 
@@ -21,11 +29,21 @@ const initials = (s: string) =>
     .join('');
 
 /** Coque de l'espace partenaire (P-03) : trois sections, agence choisie en haut, onglets en bas sur mobile. */
-export async function PartnerShell({ space, userName, children }: { space: Space; userName: string; children: ReactNode }) {
+export async function PartnerShell({ space, userName, userId, children }: { space: Space; userName: string; userId: string; children: ReactNode }) {
   const t = await getTranslations('partner');
+  const tops = await getTranslations('ops');
+  const locale = (await getLocale()) === 'en' ? 'en' : 'fr';
+  const maintenance = await currentMaintenance('partner');
   const { current: c, all } = space;
+  // Compteur « Mes commandes » (commandes en cours) et non-lues de la cloche (P-03).
+  const [open, unread, support] = await inPartner(c, userId, async (tx) => [
+    (await tx.select({ n: sql<number>`count(*)::int` }).from(schema.orders).where(inArray(schema.orders.status, ['pending', 'in_progress'])))[0]?.n ?? 0,
+    (await tx.select({ n: sql<number>`count(*)::int` }).from(schema.notifications).where(and(eq(schema.notifications.userId, userId), isNull(schema.notifications.readAt))))[0]?.n ?? 0,
+    // Réponses du support non lues (la portée partenaire limite à ses propres conversations).
+    (await tx.select({ n: sql<number>`count(*)::int` }).from(schema.supportConversations).where(eq(schema.supportConversations.unreadByAgency, true)))[0]?.n ?? 0,
+  ]);
   const links = [
-    { href: '/p', icon: KanbanIcon, label: t('menu.orders'), exact: true },
+    { href: '/p', icon: KanbanIcon, label: t('menu.orders'), exact: true, badge: open, gray: true },
     { href: '/p/money', icon: Coins01Icon, label: t('menu.money') },
     { href: '/p/stock', icon: Package02Icon, label: t('menu.stock') },
   ];
@@ -70,6 +88,8 @@ export async function PartnerShell({ space, userName, children }: { space: Space
           <Svg art={lockup} role="img" aria-label="Koeda" style={{ height: 20, width: 'auto', color: 'var(--text)' }} />
           <span style={{ flex: 1 }} />
           <AgencySwitch agencies={agencies} current={c.agencyId} compact />
+          <Bell unread={unread} base="/api/p/notifications" />
+          <SupportButton unread={support} base="/api/p/support" />
           <SignOutButton compact />
         </div>
         <div className="topb">
@@ -77,8 +97,11 @@ export async function PartnerShell({ space, userName, children }: { space: Space
           <span className="sp" />
           <PartnerLive />
           <LangSwitch />
+          <Bell unread={unread} base="/api/p/notifications" />
+          <SupportButton unread={support} base="/api/p/support" />
         </div>
-        <main className="page">{children}</main>
+        {maintenance && <AlertBar icon={Alert02Icon} tone="danger" title={tops('maintenance')} text={maintenance.message[locale]} />}
+        <main className="page"><BackLink />{children}</main>
         <nav className="pnav" aria-label={t('title')}>
           {links.map((l) => (
             <NavLink key={l.href} className="" {...l} />

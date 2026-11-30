@@ -168,3 +168,21 @@ Demandes du porteur du 28/11, traitées dans l'ordre : composants communs, bugs,
 - `allowedDevOrigins` : pris en compte au prochain redémarrage des serveurs de développement.
 - Note du bon de réception de test n° 3 contenant un libellé de test : table en ajout seulement, laissée telle quelle (base locale).
 - Liste d'e-mails admin de la console (`ADMIN_EMAILS`) : plan validé, développement reporté à la demande du porteur.
+
+## Phase 18 — Refonte livreur, onboarding, partenaire, console (29/11, en cours)
+
+**Fait et vérifié dans le navigateur**
+- Maquettes de l'app livreur refaites (D-00 à D-15, D-04 gardé) d'après la référence du porteur : indigo Koeda, clair par défaut et sombre en option, boutons selon DESIGN.md § 5.1 (Livrée = principal, Échec = destructif en contour, Annulée = secondaire), commande reçue = « En route », recherche et filtres sur Commandes, options inutiles retirées (son, œil, mode silencieux). Générateur : `maquettes/refonte_livreur.py`. Itinéraire retiré, barre d'origine rétablie, boutons et champs rayon 12 ; **validées le 29/11 et codées** (`apps/driver`, styles `src/v2.css`).
+- Flou derrière toutes les fenêtres : la règle existait mais le compilateur CSS ne gardait que `-webkit-backdrop-filter` (ignoré par Chrome) ; ordre corrigé partout.
+- Pastille rouge du Pipeline = commandes en attente (en direct).
+- Copie animée sur tous les boutons « Copier » (reversements, fiche partenaire, lien d'invitation, numéro de l'espace partenaire).
+- Onboarding : étape « Vos livreurs » (A-08) ajoutée (migration `0021`, `onboarding_drivers_at`), 6 étapes, « Retour » sur les étapes facultatives, « FR » court, textes A-07 alignés, A-09 à plat (opérateur en liste), A-10 refait (tuiles reconnu / à vérifier / à saisir, « Créer la commande »).
+- Espace partenaire : cloche réelle (notifications livrée / échec, `notifyPartnerClosed`, règle RLS `80_partner.sql`), compteur « Mes commandes », onglet « Toutes », « Mon argent » selon P-06 (grande carte, numéro copiable, derniers reversements).
+- Support pour les partenaires et les livreurs (migration `0022`, RLS partenaire, test `partner.test.ts`), auteur affiché dans la console.
+- Console : menu complet (Comptes, Retours d'onboarding, Analytique, Affiliation « Plus tard », Centre d'alertes ; compteurs support et erreurs), recherche sous le logo, palette ⌘K (C-04) sur fond flouté avec groupes, surlignage et clavier.
+
+- Console refaite d'après les maquettes (29/11) : coque (icônes identiques, période, cloche d'alertes, menu mobile), C-01/C-02, C-03, C-05, C-06 à C-10, C-11 (nouvelle, coupure de sessions journalisée : droits `85_admin.sql`), C-12, C-13, C-14 (lecture seule tant que le worker manque), C-15.
+
+- Console C-16 à C-35 faite (29/11) : support en boîte de réception, FAQ en tiroir et questions sans réponse, monitoring (santé, erreurs, détail), maintenance par partie et programmable, suppression définitive (sans l'effacement, attendu du worker), journal filtrable, réglages en 5 sections, analytique, centre d'alertes (vérifié de bout en bout), retours d'onboarding, pilotage technique et journaux (en attente du worker).
+
+**Reste à faire** : effacement réel des agences et tâches planifiées (worker) ; push, image et WhatsApp du centre d'alertes ; éditeur de versions du questionnaire ; factures PDF de la fiche agence ; pages console manquantes (Comptes C-11, Paiements/KPay C-13–C-14 à vérifier, Suppression C-22, Réglages C-24–C-28 à vérifier, C-29 à C-35), Vue d'ensemble C-03 (icônes, courbe, pays), comparaison écran par écran C-05 à C-28 ; espace partenaire P-01, P-02, P-04, P-05, P-07, P-08, P-09 ; dépôt du logo (A-06, stockage non branché) ; nettoyage du projet (code et dépendances inutiles), formatage, optimisation, sécurité ; tests de bout en bout.

@@ -18,7 +18,7 @@ import { CopyValue } from '../form/copy-value';
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
 
 type Rights = { edit: boolean; suspend: boolean; code: boolean };
-type Issued = { name: string; phone: string; code: string };
+export type Issued = { name: string; phone: string; code: string };
 
 /** Livreurs (A-21) : statut, activité, nouveau code ; suspendre en deux clics. Le partage de l'application viendra avec l'APK. */
 export function DriversView({
@@ -236,13 +236,14 @@ export function DriversView({
 }
 
 /** Code d'activation (A-22) : copiable au clic (sur le code ou l'icône), temps restant, partage WhatsApp vers le livreur. */
-function CodeBlock({ issued, agency }: { issued: Issued; agency: string }) {
+export function CodeBlock({ issued, agency, head }: { issued: Issued; agency: string; head?: React.ReactNode }) {
   const t = useTranslations('drivers');
   const { left } = useCountdown(600);
   const spaced = `${issued.code.slice(0, 3)} ${issued.code.slice(3)}`;
   const text = t('shareText', { name: issued.name.split(' ')[0] ?? issued.name, agency, code: spaced });
   return (
     <div className="codecard">
+      {head}
       <div className="cc-code">
         <div>
           <div className="cap">{t('code')}</div>

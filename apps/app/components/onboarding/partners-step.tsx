@@ -9,6 +9,7 @@ import type { Operator, Partner } from '@/lib/network-data';
 import { Banner } from '../form/fields';
 import { PartnerForm } from '../network/partner-form';
 import { postJson } from './post';
+import { OnboardingBack } from './back';
 
 /** A-09 : étape facultative ; nom, téléphone et numéro de reversement, le reste dans la fiche partenaire. */
 export function PartnersStep({ partners, country, operators }: { partners: Partner[]; country: string; operators: Operator[] }) {
@@ -31,7 +32,7 @@ export function PartnersStep({ partners, country, operators }: { partners: Partn
     <>
       <h1>{t('onboarding.partnersTitle')}</h1>
       <p className="sub">{t('onboarding.partnersSubtitle')}</p>
-      <div className="ob-body stack-16">
+      <div className="ob-body">
         {failed && <Banner tone="err">{t('errors.generic')}</Banner>}
         {partners.map((p) => (
           <div className="lrow" key={p.id}>
@@ -56,9 +57,9 @@ export function PartnersStep({ partners, country, operators }: { partners: Partn
             router.refresh();
           }}
         />
-        <p className="help">{t('onboarding.partnersMore')}</p>
       </div>
       <div className="ob-foot">
+        <OnboardingBack href="/onboarding/drivers" />
         <button type="button" className="btn btn-ghost later" disabled={loading} onClick={next}>
           {t('onboarding.later')}
         </button>

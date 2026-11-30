@@ -53,6 +53,21 @@ describe('espace partenaire', () => {
       await expect(order(randomUUID(), x, pb, null, 3)).rejects.toThrow(/row-level security/);
       await c.query('ROLLBACK TO SAVEPOINT s');
 
+      // Support (29/11) : ses conversations seulement, jamais celles de l'équipe ni d'un autre partenaire.
+      await as(x, staff);
+      const conv = (id: string, partner: string | null) => c.query(`insert into app.support_conversations (id, agency_id, subject, partner_id) values ($1, $2, 'S', $3)`, [id, x, partner]);
+      const [sTeam, sA, sB] = [randomUUID(), randomUUID(), randomUUID()];
+      await conv(sTeam, null);
+      await conv(sB, pb);
+      await as(x, u, pa);
+      await conv(sA, pa);
+      await c.query(`insert into app.support_messages (id, agency_id, conversation_id, author, author_name, body) values ($1, $2, $3, 'agency', 'P', 'Bonjour')`, [randomUUID(), x, sA]);
+      expect((await c.query('select id from app.support_conversations')).rows).toEqual([{ id: sA }]);
+      expect(await count('select 1 from app.support_messages')).toBe(1);
+      await c.query('SAVEPOINT t');
+      await expect(conv(randomUUID(), null)).rejects.toThrow(/row-level security/);
+      await c.query('ROLLBACK TO SAVEPOINT t');
+
       // Agence Y, même compte : seulement la commande de sa fiche Y.
       await as(y, u, py);
       expect((await c.query('select id from app.orders')).rows).toEqual([{ id: oY }]);

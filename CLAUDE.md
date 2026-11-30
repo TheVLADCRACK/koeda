@@ -81,6 +81,8 @@ npm run dev:app        # apps/app sur http://localhost:3000 (back-office, espace
 npm run dev:admin      # apps/admin sur http://localhost:3001 (console, rôle koeda_admin_ops)
 npm run admin:create -- e-mail "Nom" super_admin   # crée un administrateur (mot de passe demandé dans le terminal)
 npm run dev:driver     # apps/driver sur http://localhost:5173 (proxy /api vers 3000)
+npm run dev:worker     # apps/worker (pg-boss) ; WORKER_DATABASE_URL, WORKER_SECRET, APP_INTERNAL_URL dans .env
+npm run db:demo        # données de démonstration LOCALES (console et écrans pleins) ; jamais en production
 npm run android:apk -w @koeda/driver   # APK de debug ; VITE_API_URL=https://… pour viser une API réelle
 npm run lint && npm run typecheck && npm test && npm run build
 npx vitest run chemin/vers/le.test.ts  # un seul test (TEST_DATABASE_URL requis pour les tests de base)
@@ -89,6 +91,8 @@ npm run format                         # prettier --write . sur tout le dépôt
 ```
 
 App livreur Android : JDK 21 (`JAVA_HOME`) et SDK Android 36 (`ANDROID_HOME`) requis ; `apps/driver/android/` est généré par `npx cap add android`. À venir avec son lot : `dev:site`.
+
+Déploiement : `docs/DEPLOIEMENT.md` (VPS Ubuntu 24.04 vierge, `deploy/server-setup.sh`, Coolify, `Dockerfile` multi-cibles, `docker-compose.coolify.yml`).
 
 Node ≥ 22.12 (testé avec 24), npm workspaces + Turborepo, TypeScript 6.0 (typescript-eslint n'accepte pas encore la 7). Vitest à la racine, tests `*.test.ts` dans `src/` ou `lib/`, `.env` racine chargé automatiquement ; les tests de base exigent `TEST_DATABASE_URL` (rôle `koeda_app`, pour tester la vraie RLS). Chaque app valide son environnement avec Zod dans `lib/env.ts` ; toute nouvelle variable s'ajoute aussi dans `.env.example`. Un seul `.env` à la racine (chargé par `next.config.ts` en local). Les fichiers de `packages/db/manual/` sont idempotents, rejoués à chaque migration dans l'ordre de leur préfixe numérique (`10_grants` … `90_assertions`, qui doit rester le dernier) : un nouveau fichier prend un numéro libre avant `90`. Les tests tournent un fichier à la fois (`fileParallelism: false`, base locale partagée). `apps/app` copie `packages/ui/assets/flags` dans `public/` avant `dev` et `build`. Pas encore de `.github/workflows/ci.yml` : la suite `lint && typecheck && test && build` sert de référence.
 
@@ -100,7 +104,7 @@ Node ≥ 22.12 (testé avec 24), npm workspaces + Turborepo, TypeScript 6.0 (typ
 | `apps/admin` | Console d'administration — VPS, application séparée |
 | `apps/site` | *(à venir)* Site public + espace affilié — Hostinger, **aucun accès à la base** |
 | `apps/driver` | App livreur Capacitor (Android et iOS dès la V1) |
-| `apps/worker` | *(à venir)* pg-boss : tâches planifiées, push, contrôles |
+| `apps/worker` | pg-boss (rôle `koeda_worker`) : relecture des paiements, suppressions d'agence échues ; push et e-mails à venir |
 | `apps/realtime` | *(à venir)* WebSocket (`LISTEN/NOTIFY`) |
 | `packages/core` | Règles métier pures et testées, sans I/O |
 | `packages/db` | Drizzle, migrations, SQL manuel (rôles, droits, RLS, assertions) |
@@ -113,7 +117,7 @@ Règles d'architecture non négociables :
 - Isolation multi-agence par **RLS** et par `requireMembership()` (l'`agencyId` vient de la session, jamais du client).
 - Le livreur ne voit jamais les frais de livraison.
 - Argent et stock : écritures en ajout seulement, transactions, idempotence.
-- Aucun SMS. Aucune confirmation de paiement simulée (tout statut vient de KPay). Aucun paiement manuel.
+- Aucun SMS. Aucune confirmation de paiement simulée (tout statut vient du prestataire : KPay, ou SasPay en relais). Aucun paiement manuel. L'agence ne voit jamais le nom du prestataire.
 - **Alléger le serveur, toujours** (VPS de 2 vCPU) : il ne fait que l'essentiel et le critique. Tout le reste est produit dans le navigateur ou l'app, à la demande, à partir des données de l'API. Pas d'automatisation inutile. **Toujours la solution la plus simple.**
 - **Documents** (relevés, reçus, bons, factures, rapports, exports) : générés dans le navigateur sur action de l'utilisateur, **jamais stockés** (seules les données le sont), toujours signés « Généré avec Koeda », le lien du site public (lu dans `PUBLIC_SITE_URL`, jamais en dur) étant porté par le mot « Koeda », sans adresse écrite en clair. Chaque document propose Partager sur WhatsApp, Télécharger le PDF, Imprimer.
 - **Fichiers** dans Neon Object Storage, jamais sur le disque du VPS.

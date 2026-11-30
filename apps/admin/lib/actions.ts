@@ -1,7 +1,7 @@
 'use server';
 import { addDays, uuidv7, type Subscription } from '@koeda/core';
 import { schema } from '@koeda/db';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { audit } from './audit';
@@ -68,16 +68,16 @@ export async function addNote(agencyId: string, text: string): Promise<Result> {
 }
 
 /** Maintenance (C-21) : activer (plateforme ou paiements) ou rétablir. */
-export async function startMaintenance(input: { scope: 'platform' | 'payments'; fr: string; en: string; reason: string; endsAt: string | null }): Promise<Result> {
+export async function startMaintenance(input: { scope: 'platform' | 'payments' | 'backoffice' | 'partner' | 'driver'; fr: string; en: string; reason: string; startsAt?: string | null; endsAt: string | null }): Promise<Result> {
   const admin = await requireAdmin('super');
   const v = z
-    .object({ scope: z.enum(['platform', 'payments']), fr: z.string().trim().min(5).max(300), en: z.string().trim().min(5).max(300), reason: z.string().trim().max(300), endsAt: z.iso.datetime({ local: true }).nullable() })
+    .object({ scope: z.enum(['platform', 'payments', 'backoffice', 'partner', 'driver']), fr: z.string().trim().min(5).max(300), en: z.string().trim().min(5).max(300), reason: z.string().trim().max(300), startsAt: z.iso.datetime({ local: true }).nullable().optional(), endsAt: z.iso.datetime({ local: true }).nullable() })
     .safeParse(input);
   if (!v.success) return { ok: false, error: 'Message en français et en anglais obligatoire (5 caractères au moins).' };
   const d = v.data;
   await getDb().db.transaction(async (tx) => {
-    await tx.insert(schema.maintenance).values({ id: uuidv7(), scope: d.scope, message: { fr: d.fr, en: d.en }, reason: d.reason || null, startsAt: new Date(), endsAt: d.endsAt ? new Date(d.endsAt) : null, createdBy: admin.name });
-    await audit(admin, 'maintenance.started', null, { scope: d.scope, reason: d.reason }, tx);
+    await tx.insert(schema.maintenance).values({ id: uuidv7(), scope: d.scope, message: { fr: d.fr, en: d.en }, reason: d.reason || null, startsAt: d.startsAt ? new Date(d.startsAt) : new Date(), endsAt: d.endsAt ? new Date(d.endsAt) : null, createdBy: admin.name });
+    await audit(admin, d.startsAt ? 'maintenance.scheduled' : 'maintenance.started', null, { scope: d.scope, reason: d.reason, startsAt: d.startsAt ?? null }, tx);
   });
   revalidatePath('/', 'layout');
   return { ok: true };
@@ -117,7 +117,7 @@ export async function setPrice(plan: 'essentiel' | 'pro' | 'business', currency:
     return !!row;
   });
   if (!done) return { ok: false, error: 'Ce prix a déjà été changé aujourd’hui. Réessayez demain.' };
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
   return { ok: true };
 }
 
@@ -133,6 +133,72 @@ export async function setAdminRole(adminId: string, role: 'super_admin' | 'suppo
     else await tx.update(u).set({ role, updatedAt: new Date() }).where(eq(u.id, adminId));
     await audit(me, role === null ? 'admin.removed' : 'admin.role', null, { email: target.email, ...(role && { role }) }, tx);
   });
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
+  return { ok: true };
+}
+
+/** Export CSV (C-05, C-11, C-13) : généré dans le navigateur, seule l'action est journalisée. */
+export async function logExport(what: 'agencies' | 'accounts' | 'payments' | 'journal' | 'onboarding' | 'logs', rows: number): Promise<Result> {
+  const admin = await requireAdmin();
+  if (!['agencies', 'accounts', 'payments', 'journal', 'onboarding', 'logs'].includes(what) || !Number.isInteger(rows) || rows < 0 || rows > 100_000) return { ok: false, error: 'Export invalide.' };
+  await audit(admin, 'export', null, { what, rows });
+  return { ok: true };
+}
+
+/** Couper toutes les sessions d'un compte (C-10, C-11) : incident de sécurité, journalisé. */
+export async function revokeSessions(kind: 'user' | 'driver', accountId: string): Promise<{ ok: true; n: number } | { ok: false; error: string }> {
+  const admin = await requireAdmin('super');
+  if (!id.safeParse(accountId).success && !/^[\w-]{8,64}$/.test(accountId)) return { ok: false, error: 'Compte introuvable.' };
+  const n = await getDb().db.transaction(async (tx) => {
+    if (kind === 'driver') {
+      const ds = schema.driverSessions;
+      const rows = await tx.update(ds).set({ revokedAt: new Date() }).where(and(eq(ds.driverId, accountId), isNull(ds.revokedAt))).returning({ agencyId: ds.agencyId });
+      await audit(admin, 'sessions.revoked', rows[0]?.agencyId ?? null, { kind, accountId, n: rows.length }, tx);
+      return rows.length;
+    }
+    const rows = await tx.delete(schema.session).where(eq(schema.session.userId, accountId)).returning({ id: schema.session.id });
+    await audit(admin, 'sessions.revoked', null, { kind, accountId, n: rows.length }, tx);
+    return rows.length;
+  });
+  revalidatePath('/accounts');
+  return { ok: true, n };
+}
+
+/**
+ * Aiguillage des paiements (C-14, décision du 30/11) : automatique (KPay puis SasPay en relais), ou un prestataire forcé.
+ * « Rétablir KPay » efface la panne détectée. Journalisé.
+ */
+export async function setPaymentRouting(mode: 'auto' | 'kpay' | 'saspay' | 'restore'): Promise<Result> {
+  const admin = await requireAdmin('super');
+  if (!['auto', 'kpay', 'saspay', 'restore'].includes(mode)) return { ok: false, error: 'Réglage inconnu.' };
+  const r = schema.paymentRouting;
+  await getDb().db.transaction(async (tx) => {
+    await tx
+      .update(r)
+      .set(mode === 'restore' ? { kpayDownUntil: null, kpayDownReason: null, updatedBy: admin.name, updatedAt: new Date() } : { mode, updatedBy: admin.name, updatedAt: new Date() })
+      .where(eq(r.id, 1));
+    await audit(admin, mode === 'restore' ? 'payments.kpay_restored' : 'payments.routing', null, mode === 'restore' ? {} : { mode }, tx);
+  });
+  revalidatePath('/billing/control');
+  return { ok: true };
+}
+
+/** « Vérifier maintenant » / « Relire » (C-14) : demande au worker de relire chez le prestataire (un paiement ou tous). */
+export async function recheckPayments(paymentId?: string): Promise<Result> {
+  const admin = await requireAdmin();
+  if (paymentId && !id.safeParse(paymentId).success) return { ok: false, error: 'Paiement introuvable.' };
+  await getDb().db.execute(sql`select pg_notify('koeda_jobs', ${JSON.stringify({ job: 'payments.recheck', paymentId: paymentId ?? null })})`);
+  await audit(admin, 'payments.recheck', null, { paymentId: paymentId ?? 'all' });
+  return { ok: true };
+}
+
+/** Pilotage technique (C-34) : lancer une tâche maintenant, ou abandonner les travaux en échec. Journalisé. */
+export async function runWorkerJob(job: 'payments.recheck' | 'deletions.execute' | 'monitor.purge' | 'monitor.tick' | 'failed.clear'): Promise<Result> {
+  const admin = await requireAdmin('super');
+  if (!['payments.recheck', 'deletions.execute', 'monitor.purge', 'monitor.tick', 'failed.clear'].includes(job)) return { ok: false, error: 'Tâche inconnue.' };
+  const payload = job === 'payments.recheck' ? { job, paymentId: null } : { job };
+  await getDb().db.execute(sql`select pg_notify('koeda_jobs', ${JSON.stringify(payload)})`);
+  await audit(admin, job === 'failed.clear' ? 'worker.failed_cleared' : 'worker.job_run', null, { job });
+  revalidatePath('/monitoring/tech');
   return { ok: true };
 }

@@ -26,6 +26,7 @@ export const agencies = app.table(
     city: text('city').notNull(),
     orderPrefix: text('order_prefix').notNull(),
     onboardingCompletedAt: timestamp('onboarding_completed_at', { withTimezone: true }),
+    onboardingDriversAt: timestamp('onboarding_drivers_at', { withTimezone: true }), // étape « Vos livreurs » (A-08) faite ou remise à plus tard
     onboardingPartnersAt: timestamp('onboarding_partners_at', { withTimezone: true }), // étape « Vos partenaires » faite ou remise à plus tard
     onboardingFirstOrderAt: timestamp('onboarding_first_order_at', { withTimezone: true }), // étape « Première commande » faite ou remise à plus tard
     driverCommission: bigint('driver_commission', { mode: 'number' }), // commission fixe par livraison réussie (CDC § 8.20) ; null = désactivée

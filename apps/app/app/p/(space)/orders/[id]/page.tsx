@@ -3,11 +3,12 @@ import { and, eq } from 'drizzle-orm';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { Banner } from '@/components/form/fields';
-import { PartnerOrderView } from '@/components/partner/orders';
+import { PartnerOrders, PartnerOrderView } from '@/components/partner/orders';
 import { inAgency } from '@/lib/membership';
-import { loadPartnerOrder } from '@/lib/partner';
+import { loadPartnerOrder, loadPartnerOrders } from '@/lib/partner';
 import { requirePartnerPage } from '@/lib/partner-page';
 
+/** P-05 : détail d'une commande dans un tiroir, au-dessus de la liste (P-03) ; fermer revient à la liste. */
 export default async function PartnerOrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sent?: string }> }) {
   const [{ id }, { sent }] = await Promise.all([params, searchParams]);
   const { session, current } = await requirePartnerPage();
@@ -23,6 +24,7 @@ export default async function PartnerOrderPage({ params, searchParams }: { param
   return (
     <>
       {sent && <Banner tone="ok">{t('sent', { agency: current.agency.name })}</Banner>}
+      <PartnerOrders data={await loadPartnerOrders(current, session.user.id)} partner={current.partner.name} agency={current.agency.name} />
       <PartnerOrderView data={data} agency={{ name: current.agency.name, phone }} />
     </>
   );

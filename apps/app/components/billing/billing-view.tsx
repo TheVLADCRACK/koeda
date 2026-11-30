@@ -209,7 +209,7 @@ function PayDialog({ plan, resume, yearly, data, onClose }: { plan: Plan; resume
   async function submit() {
     setBusy(true);
     setError(null);
-    const r = await api<{ id: string; status: string; paymentUrl?: string | null }>('/api/billing/pay', 'POST', { plan, months, method, phone: method === 'card' ? undefined : phone, clientRequestId: requestId.current });
+    const r = await api<{ id: string; status: string; paymentUrl?: string | null }>('/api/billing/pay', 'POST', { plan, months, method, phone: method === 'card' || method === 'checkout' ? undefined : phone, clientRequestId: requestId.current });
     setBusy(false);
     if (!r.ok) {
       requestId.current = crypto.randomUUID();
@@ -236,7 +236,7 @@ function PayDialog({ plan, resume, yearly, data, onClose }: { plan: Plan; resume
     ) : step === 'pay' ? (
       <>
         <button type="button" className="btn btn-secondary" onClick={() => setStep('duration')}>{t('pay.back')}</button>
-        <button type="button" className="btn btn-primary" disabled={busy || (method !== 'card' && !phone.trim())} onClick={submit}>{t('pay.payBtn', { amount: money(amount) })}</button>
+        <button type="button" className="btn btn-primary" disabled={busy || (method !== 'card' && method !== 'checkout' && !phone.trim())} onClick={submit}>{t('pay.payBtn', { amount: money(amount) })}</button>
       </>
     ) : step === 'failed' ? (
       <>
@@ -291,12 +291,12 @@ function PayDialog({ plan, resume, yearly, data, onClose }: { plan: Plan; resume
               <label key={mth} className="choice">
                 <input type="radio" name={`${id}-p`} checked={method === mth} onChange={() => setMethod(mth)} />
                 <span style={{ flex: 1 }}>{t(`pay.${mth}`)}</span>
-                {mth === 'card' && <HugeiconsIcon icon={CreditCardIcon} className="ico" />}
+                {(mth === 'card' || mth === 'checkout') && <HugeiconsIcon icon={CreditCardIcon} className="ico" />}
               </label>
             ))}
           </div>
-          {method === 'card' ? (
-            <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>{t('pay.cardNote')}</p>
+          {method === 'card' || method === 'checkout' ? (
+            <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>{t(method === 'card' ? 'pay.cardNote' : 'pay.checkoutNote')}</p>
           ) : (
             <div className="field" style={{ marginTop: 12 }}>
               <label htmlFor={`${id}-ph`}>{t('pay.phone')}</label>

@@ -1,0 +1,5 @@
+ALTER TABLE "app"."support_conversations" ADD COLUMN "partner_id" uuid;--> statement-breakpoint
+ALTER TABLE "app"."support_conversations" ADD COLUMN "driver_id" uuid;--> statement-breakpoint
+ALTER TABLE "app"."support_conversations" ADD CONSTRAINT "support_conversations_partner_id_partners_id_fk" FOREIGN KEY ("partner_id") REFERENCES "app"."partners"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "app"."support_conversations" ADD CONSTRAINT "support_conversations_driver_id_drivers_id_fk" FOREIGN KEY ("driver_id") REFERENCES "app"."drivers"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "app"."support_conversations" ADD CONSTRAINT "support_conversations_author" CHECK ("app"."support_conversations"."partner_id" is null or "app"."support_conversations"."driver_id" is null);

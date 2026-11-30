@@ -42,7 +42,7 @@ export async function activeQuestions(): Promise<Question[]> {
   return rows.sort((a, b) => a.position - b.position);
 }
 
-export type OnboardingStep = 'agency' | 'questions' | 'partners' | 'first-order' | 'notifications' | 'done';
+export type OnboardingStep = 'agency' | 'questions' | 'drivers' | 'partners' | 'first-order' | 'notifications' | 'done';
 
 /** Étape où reprendre l'onboarding (CDC § 7.2) : seules l'agence et le questionnaire sont obligatoires. */
 export async function onboardingStep(userId: string, m: Membership | null): Promise<OnboardingStep> {
@@ -58,6 +58,8 @@ export async function onboardingStep(userId: string, m: Membership | null): Prom
     return r?.n ?? 0;
   });
   if (answered < questions.length) return 'questions';
+  // A-08 : une agence déjà passée aux partenaires (avant l'ajout de cette étape) ne revient pas en arrière.
+  if (!m.agency.onboardingDriversAt && !m.agency.onboardingPartnersAt) return 'drivers';
   if (!m.agency.onboardingPartnersAt) return 'partners';
   return m.agency.onboardingFirstOrderAt ? 'notifications' : 'first-order';
 }

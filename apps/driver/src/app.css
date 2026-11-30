@@ -1,56 +1,74 @@
 @import '@koeda/ui/tokens.css';
-@import './maquette.css';
+@import './v2.css';
 
-/* App livreur plein écran (les maquettes montrent un cadre de téléphone ; ici c'est le vrai écran). */
+/* App livreur plein écran : les maquettes montrent un cadre de téléphone, ici c'est le vrai écran. */
 :root { --font: 'Geist', system-ui, sans-serif; }
 html, body, #root { height: 100%; margin: 0; }
-/* Base de la maquette : boîtes en border-box, texte 14/20, anticrénelage, anneau de focus. */
 *, *::before, *::after { box-sizing: border-box; }
-html, body { font: 400 14px/20px var(--font); -webkit-font-smoothing: antialiased; }
-:focus-visible { outline: 3px solid var(--accent-ring, rgba(43, 68, 217, 0.28)); outline-offset: 2px; }
+html, body { font: 400 15px/22px var(--font); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 3px solid rgba(43, 68, 217, 0.28); outline-offset: 2px; }
 body { background: #0b0d12; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
-.dapp { height: 100dvh; padding-top: env(safe-area-inset-top); box-sizing: border-box; overflow: hidden; }
-.dapp.big { font-size: 17px; line-height: 25px; }
+.dapp { height: 100dvh; padding-top: env(safe-area-inset-top); overflow: hidden; display: flex; flex-direction: column; position: relative; background: var(--b); color: var(--tx); font-family: var(--font); }
+.dapp .ico { width: 20px; height: 20px; }
+.dapp .num { font-variant-numeric: tabular-nums; }
+.dapp .grow { flex: 1; min-width: 0; }
+.dapp b { font-weight: 600; }
 :where(.dapp) a { cursor: pointer; text-decoration: none; color: inherit; }
-:where(.dapp) button { font: inherit; }
+:where(.dapp) button { font: inherit; color: inherit; cursor: pointer; }
+:where(.dapp) button:disabled { opacity: 0.5; cursor: default; }
 :where(.dapp) :is(input, textarea) { font: inherit; color: var(--tx); }
-.kscroll { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
-.knav { margin-bottom: env(safe-area-inset-bottom); }
-.dbody .dfield { width: 100%; max-width: 320px; margin-left: auto; margin-right: auto; }
-.dfield { display: grid; gap: 6px; text-align: left; margin: 14px 0 0; font-size: 13px; color: var(--tx2); }
-.dfield input { height: 48px; border-radius: 12px; border: 1px solid var(--bd); background: var(--s); padding: 0 14px; text-align: center; font-size: 17px; outline-color: var(--ac); }
-.dcode { position: relative; cursor: text; }
-.dhidden { position: absolute; inset: 0; opacity: 0; width: 100%; }
-.dmsg { display: flex; gap: 10px; align-items: flex-start; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 18px; margin: 12px 0 0; text-align: left; }
-.dmsg.ok { background: var(--oks); color: var(--ok); }
-.dmsg.err { background: var(--ers); color: var(--er); }
-.dmsg.info { background: var(--acs); color: var(--ac); }
-.dtoast { position: absolute; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top)); z-index: 30; display: flex; gap: 10px; align-items: flex-start; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); background: var(--acs); color: var(--ac); }
-/* Mêmes tons que les bandeaux de la maquette D-12 (réseau revenu, commande retirée, session fermée). */
-.dtoast.ok { background: var(--oks); color: var(--ok); }
-.dtoast.warn { background: var(--warns); color: var(--warn); }
-.dtoast.err { background: var(--ers); color: var(--er); }
-.dempty { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 28px 16px; color: var(--tx2); }
-.dempty .ico { width: 32px; height: 32px; color: var(--tx3); }
-.dlayer { position: absolute; inset: 0; z-index: 20; background: var(--b); }
-.dspin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--acs); border-top-color: var(--ac); animation: dspin 0.8s linear infinite; margin: 40vh auto 0; display: block; }
-@keyframes dspin { to { transform: rotate(360deg); } }
-.ksearch input { all: unset; flex: 1; min-width: 0; }
-.dset { width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--bd); padding: 0; background: none; color: inherit; cursor: pointer; font: inherit; }
-.dset span.ktgl { flex: none; }
-.dset > .ico:last-child { color: var(--tx3); }
-.kh-route { pointer-events: none; }
-.dta { width: 100%; box-sizing: border-box; resize: none; }
-.dsh-ic.ko { background: var(--ers); color: var(--er); }
-.dtoast > .ico { width: 18px; height: 18px; flex: none; }
-.dsuf { position: relative; }
-.dsuf > b { position: absolute; right: 14px; bottom: 14px; color: var(--tx3); font-weight: 500; }
+.dh1 { font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.01em; margin: 6px 0 0; }
 [hidden] { display: none !important; }
 
-/* Numéro du livreur (D-01) : indicatif à gauche, choisi dans la liste (Cameroun par défaut), numéro mis en forme. */
-.dtel { position: relative; display: flex; align-items: center; height: 48px; border-radius: 12px; border: 1px solid var(--bd); background: var(--s); overflow: hidden; }
-.dtel:focus-within { border-color: var(--ac); }
-.dtel select { position: absolute; left: 0; top: 0; bottom: 0; width: 84px; opacity: 0; cursor: pointer; }
-.dtel-cc { flex: none; width: 84px; height: 100%; display: grid; place-items: center; font-size: 17px; font-weight: 600; color: var(--tx); border-right: 1px solid var(--bd); pointer-events: none; }
-.dtel-cc::after { content: ''; }
-.dfield .dtel input { flex: 1; min-width: 0; height: 100%; border: 0; border-radius: 0; background: transparent; text-align: left; padding: 0 14px; outline: none; }
+/* Zones sûres du téléphone (barre de gestes, encoche). */
+.v2 .vx { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+.v2 .vx.nonav { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+.vnav { margin-bottom: env(safe-area-inset-bottom); }
+.vnav a { cursor: pointer; }
+.vfoot, .vsheet { padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
+.vfoot, .vsheet, .vshade { position: absolute; }
+.dlayer { position: absolute; inset: 0; z-index: 20; background: var(--b); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
+.vsheet { max-height: 92%; overflow: auto; }
+
+/* Contrôles réels sur les classes de la maquette (boutons, champs, cases). */
+.vrb, .vbar .back, .veye, .vcopy, .vli { border: 0; padding: 0; background: none; }
+.vrb { border: 1px solid var(--bd); background: var(--s); }
+.vrb.solid { border-color: var(--ac); background: var(--ac); }
+.vbar .back { cursor: pointer; }
+.vli { width: 100%; text-align: left; color: inherit; }
+.vli.danger { color: var(--er); }
+.veye { color: #fff; display: inline-grid; place-items: center; }
+.vcopy { text-align: left; }
+.vcopy b { display: flex; align-items: center; gap: 8px; font-size: 19px; transition: color 0.15s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.vcopy b .ico { width: 18px; height: 18px; color: var(--tx3); }
+.vcopy.on b, .vcopy.on b .ico { color: var(--ok); }
+.vsearch input, .vin input, .vtel input { all: unset; flex: 1; min-width: 0; color: var(--tx); }
+.vsearch input::placeholder { color: var(--tx3); }
+.vsearch { cursor: text; }
+.vin.sm input { font-weight: 500; }
+.vtel .cc { position: relative; }
+.vtel .cc .flag { object-fit: cover; }
+.vtel select { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.vtel:focus-within { box-shadow: 0 0 0 2px var(--ac); }
+.vcode { position: relative; cursor: text; }
+.dhidden { position: absolute; inset: 0; opacity: 0; width: 100%; }
+textarea.vta { width: 100%; resize: none; outline: none; background: var(--s); color: var(--tx); }
+textarea.vta:focus { border-color: var(--ac); }
+.vchips span { cursor: pointer; }
+.vkv b a { color: var(--ac); }
+.vtoast { position: absolute; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top)); z-index: 30; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); }
+.vtoast .ico { width: 20px; height: 20px; }
+.dspin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--acs); border-top-color: var(--ac); animation: dspin 0.8s linear infinite; align-self: center; }
+@keyframes dspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dspin { animation-duration: 3s; } }
+
+/* Support (décision du 29/11) : bulles de conversation et zone d'envoi. */
+.vmsg { max-width: 82%; border-radius: 16px; padding: 10px 14px; display: grid; gap: 4px; font-size: 15px; line-height: 21px; white-space: pre-wrap; }
+.vmsg.me { align-self: flex-end; background: var(--ac); color: var(--onac); border-bottom-right-radius: 6px; }
+.vmsg.them { align-self: flex-start; background: var(--s2); border-bottom-left-radius: 6px; }
+.vmsg small { font-size: 11px; opacity: 0.75; }
+.vsend { display: flex; align-items: flex-end; gap: 10px; }
+.vsend .vta { flex: 1; min-height: 52px; max-height: 120px; padding: 14px 16px; border-radius: 12px; }
+.vsend .vrb { width: 52px; height: 52px; border-radius: 12px; }
+.vfaq { padding: 12px 0; }
+.vfaq .vsm { font-size: 14px; line-height: 20px; color: var(--tx2); margin-top: 6px; }

@@ -164,7 +164,7 @@ Une colonne, en-tête compact (logo de l'agence, nom du partenaire), onglets en 
 ### 4.3 App livreur (Capacitor)
 
 - En-tête : **logo Koeda** (jamais celui de l'agence), puis avatar, « Bonjour Paul » et le nom de l'agence sur la ligne du dessous (décision du 20/11). Les notifications portent l'icône et le nom Koeda, l'agence sur la ligne du dessous.
-- Mise en page inspirée de la maquette de référence du porteur : carte sombre (indigo très foncé) « prochaine livraison » avec tracé décoratif, actions rapides en cercles, cartes blanches à vignette, barre de navigation flottante en pilule, fiche commande avec en-tête sombre (trajet) et panneau clair qui remonte, boutons en pilule.
+- Mise en page inspirée de la maquette de référence du porteur : carte sombre (indigo très foncé) « prochaine livraison » avec tracé décoratif, actions rapides en cercles, cartes blanches à vignette, barre de navigation flottante en pilule, fiche commande avec en-tête sombre (trajet) et panneau clair qui remonte, boutons rayon 12 (seule la barre de navigation reste en pilule).
 - Carte de synthèse du jour (livrées · échecs · annulées ; **À remettre** en gros).
 - Onglets segmentés « À livrer (n) » / « Terminées ».
 - Liste de cartes de commande (voir 5.6).
@@ -187,7 +187,7 @@ Base : **shadcn/ui** restylé avec les jetons ci-dessus. Réutiliser avant de cr
 
 | Variante | Style | Usage |
 |---|---|---|
-| Principal | Fond `--accent`, texte blanc, rayon 12 (web) / pilule (mobile), hauteur 40 (web) / 52–56 (mobile), icône à droite si l'action avance (« Continuer › ») | **Une seule fois par zone** |
+| Principal | Fond `--accent`, texte blanc, rayon 12 (web et mobile), hauteur 40 (web) / 52–56 (mobile), icône à droite si l'action avance (« Continuer › ») | **Une seule fois par zone** |
 | Secondaire | Fond `--surface`, contour `--border-strong`, texte `--text` | Actions annexes (« Exporter CSV », « Retour ») |
 | Discret | Sans fond, texte `--text-secondary`, fond au survol | Barres d'outils, menus |
 | Destructif | Fond `--danger`, texte blanc ; ou contour rouge pour les cas moins graves | Annuler une commande, suspendre, supprimer |

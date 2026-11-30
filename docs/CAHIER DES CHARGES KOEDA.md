@@ -1122,7 +1122,7 @@ Cette règle concilie trois objectifs : un pipeline toujours léger, une base qu
 
 Version **simple** pour le lancement : un chat et une FAQ. L'objectif est d'attaquer vite le marché, de recueillir les retours et d'améliorer ensuite.
 
-Un bouton **Support** toujours visible ouvre un panneau de chat.
+Un bouton **Support** toujours visible ouvre un panneau de chat. Il est aussi offert aux **partenaires** (espace partenaire) et aux **livreurs** (app, Réglages › Support Koeda) : chacun a sa propre conversation avec l'équipe Koeda, rattachée à l'agence, et la console indique qui écrit (décision du 29/11/2026).
 
 **Côté agence**
 - Zone de saisie avec envoi de **texte, images, PDF et captures d'écran** (10 Mo maximum par fichier).

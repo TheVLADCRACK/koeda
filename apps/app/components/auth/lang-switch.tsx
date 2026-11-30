@@ -4,7 +4,8 @@ import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { Flag } from '../form/country';
 
-export function LangSwitch() {
+/** `short` : « FR ▾ » (onboarding, A-06) ; sinon « Français ▾ » (connexion, inscription). */
+export function LangSwitch({ short }: { short?: boolean }) {
   const t = useTranslations('common');
   const locale = useLocale();
   const router = useRouter();
@@ -21,8 +22,8 @@ export function LangSwitch() {
           start(() => router.refresh());
         }}
       >
-        <option value="fr">Français</option>
-        <option value="en">English</option>
+        <option value="fr">{short ? 'FR' : 'Français'}</option>
+        <option value="en">{short ? 'EN' : 'English'}</option>
       </select>
     </label>
   );

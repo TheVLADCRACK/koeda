@@ -5,10 +5,15 @@
   "exports": {
     "./tokens.css": "./tokens.css",
     "./illustrations": "./src/illustrations.ts",
-    "./assets/*": "./assets/*"
+    "./assets/*": "./assets/*",
+    "./pdf": "./src/pdf.ts"
   },
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "jspdf": "4.2.1",
+    "jspdf-autotable": "5.0.9"
   }
 }

@@ -14,6 +14,7 @@ import { api } from '../team/api';
 import { downloadPdf, type PdfDoc } from './pdf';
 import { Crumb } from '../shell/crumb';
 import { PayoutNumber } from './operator';
+import { CopyValue } from '../form/copy-value';
 
 type Rights = { record: boolean; dispute: boolean };
 type Tab = 'toPay' | 'debtors' | 'history' | 'disputes';
@@ -153,10 +154,10 @@ function DueRow({ due, money, debtor, onCopy, children }: { due: PartnerDue; mon
       <b className="num" style={{ fontSize: 16, color: debtor ? 'var(--danger-text)' : undefined }}>{debtor ? t('debtorLine', { amount: money(-due.balance) }) : money(due.balance)}</b>
       <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {!debtor && n && onCopy && (
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onCopy(n.number)}>
+          <CopyValue value={n.number} className="btn btn-secondary btn-sm">
             <HugeiconsIcon icon={Copy01Icon} className="ico" />
             {t('copy')}
-          </button>
+          </CopyValue>
         )}
         {children}
       </span>

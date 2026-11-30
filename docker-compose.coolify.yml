@@ -1,0 +1,68 @@
+# Production Koeda dans Coolify (build pack « Docker Compose », voir docs/DEPLOIEMENT.md).
+# PostgreSQL 17 est une ressource Coolify à part (sauvegardes nocturnes vers S3) ; cocher
+# « Connect to Predefined Network » pour que ces services la joignent par son nom interne.
+# Les variables ${…} apparaissent dans l'onglet « Environment Variables » de Coolify : rien n'est écrit ici.
+services:
+  migrate:
+    build: { context: ., dockerfile: Dockerfile, target: migrate, args: { PKG: db } }
+    restart: 'no'
+    environment:
+      POSTGRES_ADMIN_URL: ${POSTGRES_ADMIN_URL:?}
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?}
+      KOEDA_OWNER_PASSWORD: ${KOEDA_OWNER_PASSWORD:?}
+      KOEDA_APP_PASSWORD: ${KOEDA_APP_PASSWORD:?}
+      KOEDA_WORKER_PASSWORD: ${KOEDA_WORKER_PASSWORD:?}
+      KOEDA_ADMIN_PASSWORD: ${KOEDA_ADMIN_PASSWORD:?}
+
+  app:
+    build: { context: ., dockerfile: Dockerfile, target: app, args: { PKG: app } }
+    restart: unless-stopped
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:?}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:-}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      APPLE_KEY_ID: ${APPLE_KEY_ID:-}
+      APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY:-}
+      KPAY_API_KEY: ${KPAY_API_KEY:-}
+      KPAY_SECRET_KEY: ${KPAY_SECRET_KEY:-}
+      KPAY_WEBHOOK_SECRET: ${KPAY_WEBHOOK_SECRET:-}
+      SASPAY_API_KEY: ${SASPAY_API_KEY:-}
+      SASPAY_WEBHOOK_SECRET: ${SASPAY_WEBHOOK_SECRET:-}
+      SASPAY_CUSTOMER_EMAIL: ${SASPAY_CUSTOMER_EMAIL:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      SITE_CONVERSION_URL: ${SITE_CONVERSION_URL:-}
+      SITE_CONVERSION_SECRET: ${SITE_CONVERSION_SECRET:-}
+      WORKER_SECRET: ${WORKER_SECRET:?}
+
+  admin:
+    build: { context: ., dockerfile: Dockerfile, target: admin, args: { PKG: admin } }
+    restart: unless-stopped
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    environment:
+      NODE_ENV: production
+      ADMIN_DATABASE_URL: ${ADMIN_DATABASE_URL:?}
+      ADMIN_AUTH_SECRET: ${ADMIN_AUTH_SECRET:?}
+      ADMIN_AUTH_URL: ${ADMIN_AUTH_URL:?}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-}
+
+  worker:
+    build: { context: ., dockerfile: Dockerfile, target: worker, args: { PKG: worker } }
+    restart: unless-stopped
+    depends_on: { migrate: { condition: service_completed_successfully }, app: { condition: service_healthy } }
+    environment:
+      NODE_ENV: production
+      WORKER_DATABASE_URL: ${WORKER_DATABASE_URL:?}
+      WORKER_SECRET: ${WORKER_SECRET:?}
+      APP_INTERNAL_URL: http://app:3000

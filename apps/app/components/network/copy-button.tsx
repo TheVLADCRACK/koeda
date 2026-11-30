@@ -2,19 +2,15 @@
 import { Copy01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { CopyValue } from '../form/copy-value';
 
+/** Bouton « Copier » avec l'animation de copie commune (DESIGN.md § 5.10 bis). */
 export function CopyButton({ value }: { value: string }) {
   const t = useTranslations('partners');
-  const [done, setDone] = useState(false);
   return (
-    <button
-      type="button"
-      className="btn btn-secondary btn-sm"
-      onClick={() => navigator.clipboard.writeText(value).then(() => setDone(true), () => setDone(false))}
-    >
+    <CopyValue value={value} className="btn btn-secondary btn-sm">
       <HugeiconsIcon icon={Copy01Icon} className="ico" />
-      {done ? t('copied') : t('copy')}
-    </button>
+      {t('copy')}
+    </CopyValue>
   );
 }

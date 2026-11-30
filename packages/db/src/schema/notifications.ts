@@ -58,3 +58,18 @@ export const pushSubscriptions = app.table(
   },
   (t) => [uniqueIndex('push_subscriptions_endpoint').on(t.endpoint), index('push_subscriptions_user').on(t.userId), check('push_endpoint_https', sql`${t.endpoint} like 'https://%'`)],
 );
+
+/** Vue, clic ou fermeture d'un message du centre d'alertes, une fois par utilisateur (statistiques C-31). */
+export const announcementEvents = app.table(
+  'announcement_events',
+  {
+    id: uuid('id').primaryKey(),
+    agencyId: agencyId(),
+    userId: userId(),
+    announcementId: uuid('announcement_id').notNull(),
+    kind: text('kind').$type<'view' | 'click' | 'dismiss'>().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('announcement_events_once').on(t.announcementId, t.userId, t.kind), index('announcement_events_ann').on(t.announcementId), check('announcement_events_kind', sql`${t.kind} in ('view', 'click', 'dismiss')`)],
+);
+

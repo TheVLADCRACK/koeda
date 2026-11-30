@@ -6,22 +6,36 @@ import { getDb } from './db';
 
 // Exploitation (schéma ops) : écrit par la console, lu ici. Aucune donnée personnelle.
 
-type Maintenance = { scope: 'platform' | 'payments'; message: { fr: string; en: string }; endsAt: string | null } | null;
-let cached: { at: number; value: Maintenance } | undefined;
+export type MaintenanceScope = 'platform' | 'payments' | 'backoffice' | 'partner' | 'driver';
+type Maintenance = { scope: MaintenanceScope; message: { fr: string; en: string }; endsAt: string | null };
+let cached: { at: number; value: Maintenance[] } | undefined;
 
-/** Maintenance en cours, relue au plus toutes les 15 s (le serveur reste léger). */
-export async function currentMaintenance(): Promise<Maintenance> {
+/** Maintenances en cours (toute la plateforme d'abord), relues au plus toutes les 15 s (le serveur reste léger). */
+export async function currentMaintenances(): Promise<Maintenance[]> {
   if (cached && Date.now() - cached.at < 15_000) return cached.value;
   const m = schema.maintenance;
-  const [row] = await getDb()
+  const rows = await getDb()
     .db.select({ scope: m.scope, message: m.message, endsAt: m.endsAt })
     .from(m)
     .where(and(isNull(m.endedAt), lte(m.startsAt, new Date())))
-    .orderBy(sql`${m.scope} = 'platform' desc`)
-    .limit(1);
-  const value = row ? { ...row, endsAt: row.endsAt?.toISOString() ?? null } : null;
+    .orderBy(sql`${m.scope} = 'platform' desc`);
+  const value = rows.map((r) => ({ ...r, endsAt: r.endsAt?.toISOString() ?? null }));
   cached = { at: Date.now(), value };
   return value;
+}
+
+/** Maintenance qui touche une partie (C-21) : la plateforme entière touche tout. */
+export async function currentMaintenance(part: Exclude<MaintenanceScope, 'platform'> | 'any' = 'any'): Promise<Maintenance | null> {
+  const all = await currentMaintenances();
+  return all.find((x) => x.scope === 'platform' || part === 'any' || x.scope === part) ?? null;
+}
+
+/** Partie de l'application visée par une écriture de l'API. */
+export function partOf(path: string): Exclude<MaintenanceScope, 'platform'> {
+  if (path === '/api/billing/pay') return 'payments';
+  if (path.startsWith('/api/p/') || path === '/api/p') return 'partner';
+  if (path.startsWith('/api/driver/')) return 'driver';
+  return 'backoffice';
 }
 
 export async function suspensionOf(agencyId: string) {
@@ -35,7 +49,8 @@ export async function suspensionOf(agencyId: string) {
  */
 export async function reportError(e: { message: string; stack?: string; route: string; requestId: string; agencyId?: string | null }) {
   // Ni e-mail ni numéro (message, paramètres SQL de la pile) : aucune donnée personnelle dans la console.
-  const scrub = (s: string) => s.replace(/[\w.+-]+@[\w-]+\.[\w.]+|%?\+?\d[\d\s]{7,}/g, '…');
+  // Paramètres SQL (jetons, clés push, navigateur…) : jamais conservés, seule la requête reste.
+  const scrub = (s: string) => s.replace(/\bparams: [\s\S]*?(?=\n\s+at |$)/g, 'params: [masqués]').replace(/[\w.+-]+@[\w-]+\.[\w.]+|%?\+?\d[\d\s]{7,}/g, '…');
   const message = scrub(e.message).slice(0, 500);
   const fingerprint = createHash('sha256').update(`${e.route.replace(/[0-9a-f-]{36}/g, ':id')}|${message.replace(/\d+/g, 'n')}`).digest('hex');
   const code = `KOE-${fingerprint.slice(0, 5).toUpperCase()}`;

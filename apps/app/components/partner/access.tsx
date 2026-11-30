@@ -137,11 +137,11 @@ export function PartnerJoin({ token, agency, partner, whatsapp, country, signedI
           </div>
           <TextField label={t('fields.email')} type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} help={t('partner.join.emailHelp')} />
           <TextField label={t('partner.join.whatsapp')} inputMode="tel" autoComplete="tel" value={f.whatsapp} onChange={(e) => setF({ ...f, whatsapp: e.target.value })} help={t('partner.join.whatsappHelp')} />
-          <PasswordField label={t('partner.join.password')} autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+          <PasswordField label={t('partner.join.password')} autoComplete="new-password" showStrength value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
           <Checkbox checked={f.terms} onChange={(v) => setF({ ...f, terms: v })}>{t('partner.join.terms')}</Checkbox>
           {captcha.element}
           <SubmitButton loading={loading} loadingLabel={t('partner.join.creating')}>{t('partner.join.create')}</SubmitButton>
-          <p className="legal" style={{ marginTop: 16 }}>
+          <p className="legal" style={{ marginTop: 14 }}>
             {t('partner.join.hasAccess')} <Link className="link" href="/p/login">{t('login.submit')}</Link>
           </p>
         </form>

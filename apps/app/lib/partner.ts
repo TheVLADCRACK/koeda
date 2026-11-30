@@ -48,7 +48,7 @@ export type PartnerCtx = NonNullable<Awaited<ReturnType<typeof partnerSpace>>>['
 
 const money = async (ctx: PartnerCtx) => ({ currency: ctx.agency.currencyCode, decimals: await currencyDecimals(ctx.agency.currencyCode), timezone: ctx.agency.timezone });
 
-export type PartnerOrder = { id: string; number: string; items: string; place: string; amount: number; fee: number | null; net: number | null; status: string; type: string; driver: string | null; reason: string | null; at: string; closedAt: string | null; fromPartner: boolean };
+export type PartnerOrder = { id: string; number: string; items: string; place: string; customer: string; amount: number; fee: number | null; net: number | null; status: string; type: string; driver: string | null; reason: string | null; at: string; closedAt: string | null; fromPartner: boolean };
 
 /** Lignes d'affichage : frais visibles seulement une fois la commande terminée (décision du 20/11). */
 async function describe(tx: Tx, ctx: PartnerCtx, rows: (typeof schema.orders.$inferSelect)[]): Promise<PartnerOrder[]> {
@@ -69,6 +69,7 @@ async function describe(tx: Tx, ctx: PartnerCtx, rows: (typeof schema.orders.$in
     const why = reasons.find((x) => x.orderId === r.id);
     return {
       id: r.id,
+      customer: r.customerPhone,
       number: formatOrderNumber(ctx.agency.orderPrefix, r.number),
       items: items.filter((i) => i.orderId === r.id).map((i) => `${i.label} × ${i.quantity}`).join(', '),
       place: r.place,
@@ -129,7 +130,7 @@ export async function loadPartnerMoney(ctx: PartnerCtx, userId: string, dayParam
     const past = await tx.select({ day: s.day, number: s.number, net: s.net }).from(s).orderBy(desc(s.day)).limit(30);
     const transfers = await tx.select({ id: t.id, kind: t.kind, amount: t.amount, method: t.method, receipt: t.receiptNumber, at: t.createdAt }).from(t).orderBy(desc(t.createdAt)).limit(20);
     const payout = await tx
-      .select({ operator: schema.mobileMoneyOperators.name, other: pn.operatorOther, number: pn.number, holder: pn.holderName })
+      .select({ operator: schema.mobileMoneyOperators.name, code: pn.operatorCode, other: pn.operatorOther, number: pn.number, holder: pn.holderName })
       .from(pn)
       .leftJoin(schema.mobileMoneyOperators, eq(schema.mobileMoneyOperators.code, pn.operatorCode))
       .orderBy(asc(pn.position))
@@ -163,6 +164,24 @@ export async function loadPartnerStock(ctx: PartnerCtx, userId: string, period: 
           .orderBy(desc(g.createdAt))
           .limit(10)
       : [];
-    return { period, anchor, range: r, cur: cur!, prev: prev!, products, receipts: receipts.map((x) => ({ ...x, at: x.at.toISOString() })) };
+    // Lignes des bons (PDF produit dans le navigateur) : produit et quantité reçue au dépôt.
+    const sm = schema.stockMovements;
+    const lines = receipts.length
+      ? await tx
+          .select({ receiptId: sm.receiptId, name: schema.products.name, variant: schema.products.variant, qty: sql<number>`sum(${sm.depotDelta})::int` })
+          .from(sm)
+          .innerJoin(schema.products, eq(schema.products.id, sm.productId))
+          .where(inArray(sm.receiptId, receipts.map((x) => x.id)))
+          .groupBy(sm.receiptId, schema.products.name, schema.products.variant)
+      : [];
+    return {
+      period,
+      anchor,
+      range: r,
+      cur: cur!,
+      prev: prev!,
+      products,
+      receipts: receipts.map((x) => ({ ...x, at: x.at.toISOString(), lines: lines.filter((l) => l.receiptId === x.id).map((l) => ({ name: [l.name, l.variant].filter(Boolean).join(' · '), qty: l.qty })) })),
+    };
   });
 }

@@ -3,6 +3,7 @@ import { boolean, check, index, integer, jsonb, smallint, text, timestamp, uuid 
 import { admin, ops } from './admin.ts';
 import { agencies, app } from './app.ts';
 import { user } from './auth.ts';
+import { drivers, partners } from './network.ts';
 
 // Support intégré (CDC § 8.14) : chat agence ↔ équipe Koeda, FAQ, réponses enregistrées.
 const ts = (name: string) => timestamp(name, { withTimezone: true });
@@ -20,9 +21,17 @@ export const supportConversations = app.table(
     unreadByAgency: boolean('unread_by_agency').notNull().default(false),
     lastMessageAt: ts('last_message_at').notNull().defaultNow(),
     createdBy: uuid('created_by').references(() => user.id, { onDelete: 'set null' }),
+    // Conversation d'un partenaire (espace partenaire) ou d'un livreur (app) ; les deux vides = équipe de l'agence.
+    partnerId: uuid('partner_id').references(() => partners.id, { onDelete: 'cascade' }),
+    driverId: uuid('driver_id').references(() => drivers.id, { onDelete: 'cascade' }),
     createdAt: ts('created_at').notNull().defaultNow(),
   },
-  (t) => [index('support_conversations_agency').on(t.agencyId, t.lastMessageAt), index('support_conversations_status').on(t.status, t.lastMessageAt), check('support_conversations_status', sql`${t.status} in ('open', 'waiting', 'resolved')`)],
+  (t) => [
+    index('support_conversations_agency').on(t.agencyId, t.lastMessageAt),
+    index('support_conversations_status').on(t.status, t.lastMessageAt),
+    check('support_conversations_status', sql`${t.status} in ('open', 'waiting', 'resolved')`),
+    check('support_conversations_author', sql`${t.partnerId} is null or ${t.driverId} is null`),
+  ],
 );
 
 /** Message, en ajout seulement. */

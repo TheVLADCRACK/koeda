@@ -1,27 +1,38 @@
 'use client';
-import { useTransition } from 'react';
+import { MoreHorizontalIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { setAdminRole } from '@/lib/actions';
 
-type A = { id: string; name: string; email: string; role: 'super_admin' | 'support'; since: string };
+type Role = 'super_admin' | 'support';
 
-export function AdminRow({ admin, self, canWrite }: { admin: A; self: boolean; canWrite: boolean }) {
+/** Menu « ⋯ » d'un administrateur (C-28) : changer de rôle, retirer l'accès (confirmé). Super admin seulement. */
+export function AdminMenu({ id, name, role }: { id: string; name: string; role: Role }) {
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const run = (role: A['role'] | null) => start(async () => void (await setAdminRole(admin.id, role)));
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const click = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('mousedown', click);
+    return () => document.removeEventListener('mousedown', click);
+  }, [open]);
+  const run = (r: Role | null) =>
+    start(async () => {
+      setOpen(false);
+      const res = await setAdminRole(id, r);
+      setError(res.ok ? null : res.error);
+    });
   return (
-    <div className="row" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-      <span style={{ flex: 1, minWidth: 200 }}><b>{admin.name}</b>{self && <span className="muted"> (vous)</span>}<span className="muted" style={{ display: 'block', fontSize: 12 }}>{admin.email} · depuis le {admin.since}</span></span>
-      {canWrite && !self ? (
-        <>
-          <span className="input" style={{ width: 'auto' }}>
-            <select aria-label={`Rôle de ${admin.name}`} value={admin.role} disabled={pending} onChange={(e) => run(e.target.value as A['role'])}>
-              <option value="super_admin">Super admin</option>
-              <option value="support">Support</option>
-            </select>
-          </span>
-          <button type="button" className="btn btn-ghost btn-sm" disabled={pending} onClick={() => confirm(`Retirer l'accès de ${admin.name} à la console ?`) && run(null)}>Retirer</button>
-        </>
-      ) : (
-        <span className="pill2">{admin.role === 'super_admin' ? 'Super admin' : 'Support'}</span>
+    <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
+      <button type="button" className="ibtn" aria-label={`Actions pour ${name}`} aria-expanded={open} disabled={pending} onClick={() => setOpen(!open)}><HugeiconsIcon icon={MoreHorizontalIcon} className="ico" /></button>
+      {error && <div className="banner warn" style={{ position: 'absolute', right: 0, top: 40, width: 280, zIndex: 30, textAlign: 'left' }}>{error}</div>}
+      {open && (
+        <div className="pop" style={{ right: 0, top: 40, width: 240, zIndex: 30, textAlign: 'left' }}>
+          <button type="button" className="it" onClick={() => run(role === 'super_admin' ? 'support' : 'super_admin')}>{role === 'super_admin' ? 'Passer en support' : 'Passer en super admin'}</button>
+          <button type="button" className="it" style={{ color: 'var(--danger-text)' }} onClick={() => window.confirm(`Retirer l'accès de ${name} à la console ? Ses sessions sont fermées aussitôt.`) && run(null)}>Retirer l&apos;accès</button>
+        </div>
       )}
     </div>
   );

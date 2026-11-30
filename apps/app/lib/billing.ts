@@ -17,27 +17,16 @@ import {
 import { NO_AGENCY, schema, withRls, type Tx } from '@koeda/db';
 import { and, desc, eq, gt, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { getDb } from './db';
-import type { KpayTransaction } from './kpay';
 import { membersWith, notify } from './notify';
+import { methodsOf } from './payment-router';
 import { notifyAgency } from './realtime';
 
 const s = schema.subscriptions;
 const withAgency = <T>(agencyId: string, actorId: string, fn: (tx: Tx) => Promise<T>) => withRls(getDb().db, { agencyId, actorId }, fn);
 const DAY = 86_400_000;
 
-/** Prix facturés en FCFA : XAF ou XOF selon le pays, XAF ailleurs (KPay convertit pour la carte). */
+/** Prix facturés en FCFA : XAF ou XOF selon le pays, XAF ailleurs (le prestataire convertit pour la carte). */
 export const billingCurrency = (agencyCurrency: string) => (agencyCurrency === 'XOF' ? 'XOF' : 'XAF');
-
-/** Opérateurs Mobile Money proposés par pays (codes KPay) ; ailleurs, carte seulement. */
-const PROVIDERS: Record<string, Partial<Record<'orange' | 'mtn', string>>> = {
-  CM: { orange: 'ORANGE_CMR', mtn: 'MTN_MOMO_CMR' },
-  CI: { orange: 'ORANGE_CIV', mtn: 'MTN_MOMO_CIV' },
-  SN: { orange: 'ORANGE_SEN' },
-  BJ: { mtn: 'MTN_MOMO_BEN' },
-  CG: { mtn: 'MTN_MOMO_COG' },
-};
-export const providerOf = (country: string, method: string) => PROVIDERS[country]?.[method as 'orange' | 'mtn'];
-export const methodsOf = (country: string) => [...(Object.keys(PROVIDERS[country] ?? {}) as ('orange' | 'mtn')[]), 'card' as const];
 
 const toCore = (r: typeof s.$inferSelect): Subscription => ({
   plan: r.plan,
@@ -149,35 +138,34 @@ async function sameOwner(tx: Tx, referrerAgency: string, newAgency: string, owne
   return a.email.toLowerCase() === b.email.toLowerCase() || ids(a).some((v) => ids(b).includes(v));
 }
 
+/** Statut relu chez le prestataire, ramené à nos valeurs. */
+export type ProviderResult = { status: 'pending' | 'succeeded' | 'failed' | 'cancelled'; reference: string | null; failure?: string | null };
+
 /**
- * Applique le statut relu chez KPay (jamais celui du navigateur). Rejouable sans double effet :
- * le paiement est verrouillé et ne change qu'une fois d'état final.
+ * Applique le statut relu chez le prestataire (jamais celui du navigateur). Rejouable sans double effet :
+ * le paiement est verrouillé et ne change qu'une fois d'état final. `read` reçoit la ligne verrouillée
+ * pour contrôler montant et identifiant avant d'accorder quoi que ce soit.
  */
-export async function applyKpayStatus(paymentId: string, tx: KpayTransaction) {
+export async function applyPaymentStatus(paymentId: string, read: (pay: typeof schema.subscriptionPayments.$inferSelect) => ProviderResult) {
   const p = schema.subscriptionPayments;
   return getDb().db.transaction(async (db) => {
     await db.execute(sql`select set_config('app.kpay_payment', ${paymentId}, true), set_config('app.agency_id', ${NO_AGENCY}, true), set_config('app.actor_id', ${NO_AGENCY}, true)`);
     const [pay] = await db.select().from(p).where(eq(p.id, paymentId)).for('update');
-    if (!pay || pay.status === 'succeeded' || pay.status === 'failed' || pay.status === 'cancelled') return pay?.status ?? null;
+    if (!pay || !pay.agencyId || pay.status === 'succeeded' || pay.status === 'failed' || pay.status === 'cancelled') return pay?.status ?? null; // agence effacée : rien à accorder
     await db.execute(sql`select set_config('app.agency_id', ${pay.agencyId}, true)`);
     const now = new Date();
-    const mismatch = tx.externalId !== pay.id || ((!tx.currency || tx.currency === pay.currencyCode) && tx.amount !== pay.amount);
-    if (tx.status === 'COMPLETED' && mismatch) {
-      console.error(JSON.stringify({ level: 'error', message: 'paiement KPay incohérent', paymentId, reference: tx.reference }));
-      await db.update(p).set({ status: 'failed', failure: 'mismatch', checkedAt: now }).where(eq(p.id, pay.id));
-      return 'failed';
-    }
-    if (tx.status !== 'COMPLETED') {
-      const status = tx.status === 'FAILED' ? 'failed' : tx.status === 'CANCELLED' ? 'cancelled' : 'pending';
-      await db.update(p).set({ status, failure: tx.failureReason?.slice(0, 200) ?? null, checkedAt: now, kpayReference: tx.reference ?? pay.kpayReference }).where(eq(p.id, pay.id));
-      if (status !== 'pending') {
-        await notifyAgency(db, pay.agencyId, { kind: 'billing', event: status, actor: null });
+    const r = read(pay);
+    if (r.status !== 'succeeded') {
+      if (r.failure === 'mismatch') console.error(JSON.stringify({ level: 'error', message: 'paiement incohérent', paymentId, provider: pay.provider, reference: r.reference }));
+      await db.update(p).set({ status: r.status, failure: r.failure?.slice(0, 200) ?? null, checkedAt: now, kpayReference: r.reference ?? pay.kpayReference }).where(eq(p.id, pay.id));
+      if (r.status !== 'pending') {
+        await notifyAgency(db, pay.agencyId, { kind: 'billing', event: r.status, actor: null });
         await notify(db, pay.agencyId, await membersWith(db, pay.agencyId, 'owner'), 'subscription_failed', { plan: pay.plan }, '/settings/billing');
       }
-      return status;
+      return r.status;
     }
 
-    await db.update(p).set({ status: 'succeeded', confirmedAt: now, checkedAt: now, failure: null }).where(eq(p.id, pay.id));
+    await db.update(p).set({ status: 'succeeded', confirmedAt: now, checkedAt: now, failure: null, kpayReference: r.reference ?? pay.kpayReference }).where(eq(p.id, pay.id));
     const before = await ensureSubscription(db, pay.agencyId);
     const after = applyPayment(before, { plan: pay.plan, months: pay.months as Duration, prices: await priceList(pay.currencyCode) }, +now);
     await db.update(s).set(fromCore(after)).where(eq(s.agencyId, pay.agencyId));
@@ -202,7 +190,7 @@ export async function applyKpayStatus(paymentId: string, tx: KpayTransaction) {
         amount: pay.amount,
         currency: pay.currencyCode,
         method: pay.method,
-        reference: tx.reference,
+        reference: r.reference ?? pay.id,
         paidAt: now.toISOString(),
         until: new Date(after.paidUntil!).toISOString(),
       },

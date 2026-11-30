@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import type { ProviderResult } from './billing';
 import { env } from './env';
 
 // Client KPay (docs/tools/k-pay/kpay-context-en-node.md) : serveur seulement, clés jamais envoyées au navigateur.
@@ -24,7 +25,9 @@ async function call(path: string, init?: { body: object }) {
     signal: AbortSignal.timeout(15_000),
     headers: { 'Content-Type': 'application/json', 'X-API-Key': e.KPAY_API_KEY!, 'X-Secret-Key': e.KPAY_SECRET_KEY! },
     body: init && JSON.stringify(init.body),
-  });
+  }).catch((err: Error) => err);
+  // Délai dépassé ou réseau : statut 0, compté comme une panne (bascule vers SasPay).
+  if (res instanceof Error) return { ok: false as const, status: 0, message: res.name === 'TimeoutError' ? 'Délai dépassé' : 'KPay injoignable' };
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) return { ok: false as const, status: res.status, message: String(data.message ?? res.statusText) };
   // shortcut: le nom du champ de la page hébergée n'est pas documenté ; on accepte les noms usuels, à confirmer avec les clés de test.
@@ -46,3 +49,11 @@ export function validSignature(raw: string, signature: string | undefined) {
 }
 
 export const isFinal = (s: string) => s === 'COMPLETED' || s === 'FAILED' || s === 'CANCELLED';
+
+/** Statut KPay ramené au nôtre ; COMPLETED avec un autre montant ou un autre paiement = refus (« mismatch »). */
+export function kpayResult(pay: { id: string; amount: number; currencyCode: string }, tx: KpayTransaction): ProviderResult {
+  const mismatch = tx.externalId !== pay.id || ((!tx.currency || tx.currency === pay.currencyCode) && tx.amount !== pay.amount);
+  if (tx.status === 'COMPLETED') return mismatch ? { status: 'failed', reference: tx.reference, failure: 'mismatch' } : { status: 'succeeded', reference: tx.reference };
+  const status = tx.status === 'FAILED' ? 'failed' : tx.status === 'CANCELLED' ? 'cancelled' : 'pending';
+  return { status, reference: tx.reference ?? null, failure: tx.failureReason ?? null };
+}

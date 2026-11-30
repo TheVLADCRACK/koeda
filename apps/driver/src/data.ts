@@ -133,6 +133,11 @@ export async function flush(): Promise<{ sent: number; rejected: { id: string; r
   return { sent: r.results.filter((x) => x.status === 'applied').length, rejected: r.results.filter((x) => x.status === 'rejected') };
 }
 
+/** Support (décision du 29/11) : conversation du livreur avec l'équipe Koeda et FAQ publiée. */
+export type Support = { conversation: { id: string; status: string } | null; messages: { id: string; author: 'agency' | 'koeda'; name: string; body: string; at: string }[]; faq: { id: string; category: string; question: string; answer: string }[] };
+export const supportGet = (lang: string) => call<Support>(`/support?lang=${lang === 'en' ? 'en' : 'fr'}`);
+export const supportSend = (body: string, clientRequestId: string) => call('/support/messages', { method: 'POST', body: JSON.stringify({ body, clientRequestId }) });
+
 /** Mois précédents (au-delà des 30 jours gardés sur le téléphone), lus à la demande. */
 export const history = (before?: string) => call<{ orders: Order[] }>(`/history${before ? `?before=${before}` : ''}`);
 

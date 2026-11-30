@@ -40,7 +40,7 @@ export function CopyValue({ value, children, className, onCopied }: { value: str
   }
   return (
     <button type="button" className={`copyval${on ? ' on' : ''}${className ? ` ${className}` : ''}`} onClick={copy} title={t('copyHint')} aria-label={`${t('copyHint')} : ${value}`}>
-      <span className="cv-v">{children}</span>
+      <span className={`cv-v${className?.includes('btn') ? ' btn-in' : ''}`}>{children}</span>
       <span className="cv-ok" aria-hidden={!on}>
         <HugeiconsIcon icon={Tick02Icon} className="ico" /> {t('copied')}
       </span>
